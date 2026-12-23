@@ -16,7 +16,8 @@ from app.code_drafter import draft_mutable_default_repair
 from app.repair_pipeline import build_repair_draft_report, queue_repair_draft_bundles
 from app.web_research import research_sources
 from app.research_corpus import import_reviewed_research
-from app.source_discovery import discover_sources\nfrom app.source_verification import verify_catalog_file
+from app.source_discovery import discover_sources
+from app.source_verification import verify_catalog_file
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -39,6 +40,9 @@ def main():
     discovery.add_argument("--commercial-only",action="store_true")
     discovery.add_argument("--modality",choices=["text","audio_and_transcripts","text_and_annotations"])
     discovery.add_argument("--output",default=None)
+    verify=sub.add_parser("verify-sources",help="Check source metadata without granting legal or training approval")
+    verify.add_argument("--input",default=None)
+    verify.add_argument("--output",default=None)
     reviewed=sub.add_parser("import-reviewed-research",help="Import only human-approved web research records into a corpus JSONL file")
     reviewed.add_argument("input",help="Research records JSONL after manual review")
     reviewed.add_argument("output",help="Destination corpus JSONL path")
@@ -102,7 +106,21 @@ def main():
         result=discover_sources(commercial_only=args.commercial_only,modality=args.modality,output_path=args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return
-    if args.command=="verify-sources":\n        if args.input:\n            result=verify_catalog_file(args.input,args.output)\n        else:\n            from app.source_verification import verify_source_catalog\n            from app.source_discovery import SOURCE_CATALOG\n            result=verify_source_catalog(SOURCE_CATALOG)\n            if args.output:\n                output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)\n                output_path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")\n                result["output_path"]=str(output_path)\n        print(json.dumps(result,ensure_ascii=False,indent=2))\n        return\n    if args.command=="import-reviewed-research":
+    if args.command=="verify-sources":
+        if args.input:
+            result=verify_catalog_file(args.input,args.output)
+        else:
+            from app.source_verification import verify_source_catalog
+            from app.source_discovery import SOURCE_CATALOG
+            result=verify_source_catalog(SOURCE_CATALOG)
+            if args.output:
+                output_path=Path(args.output)
+                output_path.parent.mkdir(parents=True,exist_ok=True)
+                output_path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+                result["output_path"]=str(output_path)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        return
+    if args.command=="import-reviewed-research":
         result=import_reviewed_research(args.input,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="passed" else 1)

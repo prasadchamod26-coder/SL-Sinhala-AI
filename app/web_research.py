@@ -95,6 +95,19 @@ def validate_source(source, allowed_hosts):
         raise ValueError("title must be a non-empty string")
     if not isinstance(source["license"], str) or not source["license"].strip():
         raise ValueError("license must be explicitly recorded")
+    reviewer = source["human_reviewer"]
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        raise ValueError("human_reviewer must identify the reviewer")
+    for field in ("rights_reviewed_at", "privacy_reviewed_at"):
+        value = source[field]
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{field} must be a timezone-aware ISO-8601 timestamp")
+        try:
+            reviewed_at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"{field} must be a timezone-aware ISO-8601 timestamp") from exc
+        if reviewed_at.tzinfo is None or reviewed_at.utcoffset() is None:
+            raise ValueError(f"{field} must include a timezone offset")
     return parsed, host
 
 

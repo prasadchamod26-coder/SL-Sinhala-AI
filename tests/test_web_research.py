@@ -13,7 +13,9 @@ def source(url="https://example.org/sinhala"):
         "license": "CC-BY-4.0", "rights_verified": True,
         "rights_evidence": "https://example.org/license", "privacy_review": True,
         "privacy_notes": "Public educational text; no personal data identified.",
-        "language": "si-LK",
+        "language": "si-LK", "human_reviewer": "reviewer@example.org",
+        "rights_reviewed_at": "2026-12-24T10:00:00+05:30",
+        "privacy_reviewed_at": "2026-12-24T10:00:00+05:30",
     }
 
 
@@ -49,7 +51,20 @@ class WebResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "privacy_notes"):
             validate_source(item, ["example.org"])
 
-    def test_requires_named_human_reviewer_and_timezone_aware_review_dates(self):\n        item = source()\n        del item["human_reviewer"]\n        with self.assertRaisesRegex(ValueError, "human_reviewer"):\n            validate_source(item, ["example.org"])\n        item = source()\n        item["rights_reviewed_at"] = "2026-12-24"\n        with self.assertRaisesRegex(ValueError, "timezone"):\n            validate_source(item, ["example.org"])\n\n    def test_rejects_userinfo_and_nonstandard_ports(self):
+    def test_requires_named_human_reviewer_and_timezone_aware_review_dates(self):
+        item = source()
+        del item["human_reviewer"]
+        with self.assertRaisesRegex(ValueError, "human_reviewer"):
+            validate_source(item, ["example.org"])
+        item = source()
+        item["rights_reviewed_at"] = "2026-12-24"
+        with self.assertRaisesRegex(ValueError, "timezone"):
+            validate_source(item, ["example.org"])
+        item = source()
+        item["privacy_reviewed_at"] = "not-a-date"
+        with self.assertRaisesRegex(ValueError, "timezone"):
+            validate_source(item, ["example.org"])
+    def test_rejects_userinfo_and_nonstandard_ports(self):
         with self.assertRaises(ValueError):
             validate_source(source("https://user:pass@example.org/"), ["example.org"])
         with self.assertRaisesRegex(ValueError, "ports"):
