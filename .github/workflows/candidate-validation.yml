@@ -1,0 +1,32 @@
+name: Human-Approved Candidate Tests
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - "app/**"
+      - "config/**"
+      - "tests/**"
+      - "main.py"
+      - "requirements*.txt"
+
+permissions:
+  contents: read
+
+jobs:
+  candidate-tests:
+    if: contains(github.event.pull_request.labels.*.name, 'human-approved-for-testing')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out proposed branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run standard-library tests
+        run: python -m unittest discover -s tests -v

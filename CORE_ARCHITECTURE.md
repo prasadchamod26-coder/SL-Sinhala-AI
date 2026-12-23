@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 0.9.0-core
+## Current stage: 1.0.0-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
@@ -32,7 +32,11 @@ The code inspector performs static syntax/structure analysis only. Improvement
 proposals are generated from simple parser findings, not autonomous semantic
 reasoning. No source file is changed by these workflows. Candidate validation is static syntax
 checking only; it does not prove correctness, run tests against the candidate, or
-provide a fully isolated execution sandbox.
+provide a fully isolated execution sandbox. A separate pull-request workflow can run
+unit tests on a human-labelled candidate branch with a read-only token, no repository
+secrets, and a time limit. GitHub-hosted runners are ephemeral, but network egress is
+not disabled; therefore this is a restricted CI test environment, not a perfect
+hermetic sandbox.
 
 ### Code inspection and improvement review
     python main.py inspect-code
@@ -51,6 +55,19 @@ paths to complete proposed file contents. Only syntactically valid candidates ar
 queued for human approval. The candidate is not applied or executed. Review and test
 it separately before any human-approved branch change.
 
+### Human-approved candidate test workflow
+
+1. Create a separate branch for the candidate; never push unreviewed changes to `main`.
+2. Open a pull request and inspect the complete diff.
+3. Only after human review, add the `human-approved-for-testing` label.
+4. The workflow runs the existing unit-test suite on an ephemeral GitHub-hosted runner.
+5. Merge only after reviewing the result and explicitly deciding to accept the change.
+
+The workflow has read-only repository permissions, does not receive repository secrets,
+disables persisted checkout credentials, and has a 10-minute job limit. Network egress
+is still available on GitHub-hosted runners, so only review trusted candidate code before
+adding the label. Tests passing does not establish semantic correctness or language quality.
+
 ### Dataset safeguards
 Public accessibility is not permission to train. Each record must identify its
 source and approved rights basis, be marked si-LK, meet a human quality threshold,
@@ -62,7 +79,7 @@ JSONL splits. Tiny test datasets validate code only, not language quality.
 2. Improve Sinhala segmentation beyond Unicode code points.
 3. Train larger models only when lawful data and suitable compute are available.
 4. Evaluate generation quality, memorization, bias and safety before inference.
-5. Add isolated candidate test execution and explicit human approval before any source edit.
+5. Strengthen candidate isolation and require explicit human approval before any source edit.
 
 ### Run
     python -m unittest discover -s tests -v
