@@ -45,7 +45,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("sl_sinhala_ai", MODE_PRIVATE) }
     private val learningCore by lazy { LearningCore(this) }
     private val coreBrain by lazy { CoreBrain(this) }
-    private val agentPlanner by lazy { AgentPlanner(this) }
+    private val localMind by lazy { LocalMind(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -322,7 +322,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildCoreBrainPage() {
-        content.addView(label("AUTONOMOUS FOUNDATION  /  v0.2.0", 10f, cyan, true))
+        content.addView(label("LOCAL AUTONOMOUS FOUNDATION  /  v0.4.0", 10f, cyan, true))
         content.addView(label("Core Brain", 23f, white, true), margin(0, 5, 0, 5))
         content.addView(label("ප්‍රධාන ඉලක්කය තේරුම්ගෙන, කාර්යයන් සැලසුම් කර, ප්‍රගතිය සුරකින මූලික පද්ධතිය.", 13f, muted, false), margin(0, 0, 0, 14))
 
@@ -355,14 +355,14 @@ class MainActivity : Activity() {
         plannerCard.addView(label("AI AUTONOMOUS PLANNER", 10f, cyan, true))
         plannerCard.addView(label("මෙහෙවර අනුව ඊළඟ සංවර්ධන කාර්යයන් AI Model එකෙන්ම යෝජනා කරවා මෙහි සුරකින්න.", 12f, muted, false), margin(0, 6, 0, 8))
         val generatePlanButton = Button(this).apply {
-            text = "Generate plan with AI"
+            text = "Run local planning cycle"
             isAllCaps = false
             setTextColor(Color.WHITE)
             setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(38, 104, 128)))
             setOnClickListener { generateAgentPlan() }
         }
         plannerCard.addView(generatePlanButton)
-        agentPlanner.savedPlan().forEachIndexed { index, task ->
+        localMind.savedPlan().forEachIndexed { index, task ->
             plannerCard.addView(label("${index + 1}. ${task.title}", 14f, white, true), margin(0, 9, 0, 2))
             plannerCard.addView(label("ඊළඟට මෙය ඇයි: ${task.reason}", 11f, muted, false))
             plannerCard.addView(label("සාර්ථකත්ව පරීක්ෂාව: ${task.success}", 11f, cyan, false), margin(0, 3, 0, 0))
@@ -403,13 +403,13 @@ class MainActivity : Activity() {
 
         val boundary = card()
         boundary.addView(label("HONEST CAPABILITY BOUNDARY", 10f, purple, true))
-        boundary.addView(label("මෙම v0.2.0 අදියරේදී Core Brain එක mission contract, local task plan, persistent task status සහ deterministic next-task selection ක්‍රියාත්මක කරයි. තවම තමන්ම Internet පර්යේෂණ කිරීම, code වෙනස් කිරීම, model training හෝ මුදල් උපයාගැනීම සිදු නොකරයි. ඒවාට Research, Tool, Sandbox සහ Approval modules පසුව සම්බන්ධ කරමු.", 12f, muted, false), margin(0, 7, 0, 0))
+        boundary.addView(label("මෙම අදියරේ Local Mind එක දුරකථනය තුළම ක්‍රියාත්මක වන නීති-පදනම් තර්කනය සහ මිනිසා අනුමත කළ මතක උදාහරණ සෙවීම භාවිතා කරයි. මෙය තවම පුහුණු කළ generative Sinhala language model එකක් නොවේ. බාහිර AI සේවාවක් භාවිතා නොකරයි.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(boundary, margin(0, 4, 0, 12))
     }
 
     private fun generateAgentPlan() {
         Toast.makeText(this, "AI එක මෙහෙවර විශ්ලේෂණය කර සැලැස්මක් සකස් කරයි...", Toast.LENGTH_LONG).show()
-        agentPlanner.generateMissionPlan { result ->
+        localMind.generateMissionPlan { result ->
             runOnUiThread {
                 result.onSuccess {
                     Toast.makeText(this, "AI සැලැස්ම සකස් කර දුරකථනයේ සුරැකුවා.", Toast.LENGTH_LONG).show()
@@ -474,9 +474,9 @@ class MainActivity : Activity() {
             "Foundation Android app created" to "Completed · Initial seed",
             "Bilingual tech dashboard" to "Completed · UI milestone",
             "Chat history storage" to "Available · Local device storage",
-            "Real AI model connection" to "Available · Cloudflare Workers AI",
+            "Local Mind reasoning core" to "Available · On-device prototype",
             "Local Learning Core" to "Available · Human-reviewed dataset storage",
-            "Own Sinhala model training" to "Pending · Dataset preparation and evaluation"
+            "Own Sinhala language model training" to "Pending · Training data, tokenizer, model and evaluation"
         )
         events.forEachIndexed { index, event ->
             val c = card()
@@ -547,7 +547,7 @@ class MainActivity : Activity() {
         }
         composer.addView(send, LinearLayout.LayoutParams(dp(46), dp(46)))
         content.addView(composer, margin(0, 10, 0, 4))
-        content.addView(label("LIVE AI  ·  Cloudflare Workers AI", 9f, cyan, false), margin(4, 4, 0, 0))
+        content.addView(label("LOCAL MIND  ·  ON-DEVICE CORE", 9f, cyan, false), margin(4, 4, 0, 0))
     }
 
     private fun sendMessage() {
@@ -556,37 +556,11 @@ class MainActivity : Activity() {
         addMessage("YOU  /  ඔබ", message, true)
         saveMessage("YOU  /  ඔබ", message)
         input.setText("")
-        val thinking = label("සිතමින්... / Thinking...", 12f, cyan, false)
+        val thinking = label("දේශීය මොළය විශ්ලේෂණය කරයි... / Local thinking...", 12f, cyan, false)
         chatBox.addView(thinking, margin(0, 8, 0, 8))
-        val history = prefs.getString("history", "") ?: ""
-        val messages = org.json.JSONArray()
-        history.lineSequence().filter { it.contains("|") }.toList().takeLast(12).forEach { line ->
-            val parts = line.split("|", limit = 2)
-            if (parts.size == 2) {
-                val role = if (parts[0].startsWith("YOU")) "user" else "assistant"
-                messages.put(JSONObject().put("role", role).put("content", parts[1]))
-            }
-        }
         Thread {
-            var connection: HttpURLConnection? = null
             try {
-                connection = (URL("https://sl-sinhala-ai-api.thecriptoquest.workers.dev/chat").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15000
-                    readTimeout = 90000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    setRequestProperty("Accept", "application/json")
-                }
-                val payload = JSONObject().put("messages", messages).toString()
-                connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-                val status = connection.responseCode
-                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
-                val result = JSONObject(responseText)
-                if (status !in 200..299) throw Exception(result.optString("error", "AI service error"))
-                val answer = result.optString("reply").trim()
-                if (answer.isEmpty()) throw Exception("AI පිළිතුරක් ලැබුණේ නැහැ.")
+                val answer = localMind.think(message)
                 runOnUiThread {
                     chatBox.removeView(thinking)
                     addAiMessage(message, answer)
@@ -595,11 +569,8 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     chatBox.removeView(thinking)
-                    val errorText = "AI සේවාවට සම්බන්ධ වීමට නොහැකි වුණා. Internet සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.\n\nවිස්තරය: ${e.message ?: "Unknown error"}"
-                    addMessage("SL SINHALA AI  /  CONNECTION", errorText, false)
+                    addMessage("SL SINHALA AI  /  LOCAL CORE", "දේශීය මොළයේ දෝෂයක්: ${e.message ?: "Unknown error"}", false)
                 }
-            } finally {
-                connection?.disconnect()
             }
         }.start()
     }
