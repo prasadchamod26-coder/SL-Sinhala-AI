@@ -10,7 +10,9 @@ from app.web_research import research_sources, validate_source, _TextExtractor, 
 def source(url="https://example.org/sinhala"):
     return {
         "source_id": "example-1", "url": url, "title": "Example Sinhala source",
-        "license": "CC-BY-4.0", "rights_verified": True,\n        "rights_evidence": "https://example.org/license", "privacy_review": True,\n        "privacy_notes": "Public educational text; no personal data identified.",
+        "license": "CC-BY-4.0", "rights_verified": True,
+        "rights_evidence": "https://example.org/license", "privacy_review": True,
+        "privacy_notes": "Public educational text; no personal data identified.",
         "language": "si-LK",
     }
 
@@ -37,7 +39,17 @@ class WebResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "privacy"):
             validate_source(item, ["example.org"])
 
-    def test_requires_auditable_rights_and_privacy_notes(self):\n        item = source()\n        del item["rights_evidence"]\n        with self.assertRaisesRegex(ValueError, "rights_evidence"):\n            validate_source(item, ["example.org"])\n        item = source()\n        item["privacy_notes"] = "   "\n        with self.assertRaisesRegex(ValueError, "privacy_notes"):\n            validate_source(item, ["example.org"])\n\n    def test_rejects_userinfo_and_nonstandard_ports(self):
+    def test_requires_auditable_rights_and_privacy_notes(self):
+        item = source()
+        del item["rights_evidence"]
+        with self.assertRaisesRegex(ValueError, "rights_evidence"):
+            validate_source(item, ["example.org"])
+        item = source()
+        item["privacy_notes"] = "   "
+        with self.assertRaisesRegex(ValueError, "privacy_notes"):
+            validate_source(item, ["example.org"])
+
+    def test_rejects_userinfo_and_nonstandard_ports(self):
         with self.assertRaises(ValueError):
             validate_source(source("https://user:pass@example.org/"), ["example.org"])
         with self.assertRaisesRegex(ValueError, "ports"):

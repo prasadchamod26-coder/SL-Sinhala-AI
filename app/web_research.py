@@ -83,8 +83,12 @@ def validate_source(source, allowed_hosts):
         raise ValueError("URL host is not on the explicit allowlist")
     if source["rights_verified"] is not True:
         raise ValueError("usage rights have not been independently verified")
+    if not isinstance(source["rights_evidence"], str) or not source["rights_evidence"].strip():
+        raise ValueError("rights_evidence must contain an auditable reference")
     if source["privacy_review"] is not True:
         raise ValueError("privacy review has not been approved")
+    if not isinstance(source["privacy_notes"], str) or not source["privacy_notes"].strip():
+        raise ValueError("privacy_notes must contain a review rationale")
     if not isinstance(source["source_id"], str) or not source["source_id"].strip():
         raise ValueError("source_id must be a non-empty string")
     if not isinstance(source["title"], str) or not source["title"].strip():
@@ -194,7 +198,9 @@ def research_sources(input_path, output_dir, allowed_hosts):
                 "page_title": page["page_title"],
                 "license": source["license"],
                 "rights_verified": True,
+                "rights_evidence": source["rights_evidence"],
                 "privacy_review": True,
+                "privacy_notes": source["privacy_notes"],
                 "language": source.get("language", "unknown"),
                 "retrieved_at": datetime.now(timezone.utc).isoformat(),
                 "content_sha256": page["content_sha256"],
