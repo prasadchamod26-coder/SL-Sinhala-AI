@@ -80,8 +80,12 @@ class MainActivity : Activity() {
                 val latestCode = tag.removePrefix("v").split(".").fold(0L) { acc, part ->
                     acc * 1000L + (part.toLongOrNull() ?: 0L)
                 }
-                val currentCode = if (Build.VERSION.SDK_INT >= 28) packageManager.getPackageInfo(packageName, 0).longVersionCode
-                    else @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
+                val currentCode = if (Build.VERSION.SDK_INT >= 28) {
+                    packageManager.getPackageInfo(packageName, 0).longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
+                }
                 runOnUiThread {
                     if (apkUrl != null && latestCode > currentCode) {
                         AlertDialog.Builder(this)
@@ -140,6 +144,7 @@ class MainActivity : Activity() {
                 .setMessage("SL Sinhala AI Update එක Install කිරීමට මෙම App එකට අවසර දෙන්න. Settings වෙත ගොස් 'Allow from this source' සක්‍රිය කරන්න. ඉන්පසු App එක නැවත විවෘත කරන්න.")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Open Settings") { _, _ ->
+                    prefs.edit().putBoolean("pending_update_install", true).apply()
                     startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
                 }
                 .show()
@@ -160,9 +165,10 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         val pendingApk = File(cacheDir, "sl-sinhala-ai-update.apk")
-        if (pendingApk.exists() && pendingApk.length() > 100000L &&
+        val waitingForPermission = prefs.getBoolean("pending_update_install", false)
+        if (waitingForPermission && pendingApk.exists() && pendingApk.length() > 100000L &&
             (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
-            pendingApk.deleteOnExit()
+            prefs.edit().putBoolean("pending_update_install", false).apply()
             installDownloadedUpdate(pendingApk)
         }
     }
