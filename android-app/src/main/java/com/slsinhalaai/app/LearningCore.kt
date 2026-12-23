@@ -55,6 +55,39 @@ class LearningCore(context: Context) {
         return count
     }
 
+
+    /**
+     * Export only human-reviewed examples in JSONL chat fine-tuning format.
+     * Corrected answers take precedence over the original model response.
+     */
+    fun exportReviewedJsonl(): String {
+        val data = records()
+        val lines = mutableListOf<String>()
+        for (i in 0 until data.length()) {
+            val item = data.optJSONObject(i) ?: continue
+            val status = item.optString("status")
+            if (status != "human_approved" && status != "human_corrected") continue
+            val question = item.optString("question").trim()
+            val answer = if (status == "human_corrected") {
+                item.optString("corrected_answer").trim()
+            } else {
+                item.optString("answer").trim()
+            }
+            if (question.isEmpty() || answer.isEmpty()) continue
+            val row = JSONObject()
+                .put("messages", JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", "ඔබ SL Sinhala AI ය. පැහැදිලි, නිවැරදි සහ ස්වභාවික සිංහලෙන් පිළිතුරු දෙන්න."))
+                    .put(JSONObject().put("role", "user").put("content", question))
+                    .put(JSONObject().put("role", "assistant").put("content", answer)))
+                .put("metadata", JSONObject()
+                    .put("language", "si-LK")
+                    .put("review_status", status)
+                    .put("created_at", item.optLong("created_at")))
+            lines.add(row.toString())
+        }
+        return lines.joinToString("\\n")
+    }
+
     private fun records(): JSONArray = try {
         JSONArray(prefs.getString(key, "[]") ?: "[]")
     } catch (_: Exception) {
