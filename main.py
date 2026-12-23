@@ -4,6 +4,7 @@ from config.settings import DATA_DIR, DATABASE_PATH, LOG_DIR
 from app.agent import SeedAgent
 from app.dataset import load_jsonl, prepare_corpus, validate_records
 from app.memory import Memory
+from app.tokenizer import SinhalaTokenizer
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -20,6 +21,8 @@ def main():
     sub=parser.add_subparsers(dest="command")
     check=sub.add_parser("validate-corpus"); check.add_argument("input")
     prep=sub.add_parser("prepare-corpus"); prep.add_argument("input"); prep.add_argument("--output-dir",default="data/prepared")
+    build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1)
+    encode=sub.add_parser("tokenize"); encode.add_argument("text"); encode.add_argument("--vocab",default="data/tokenizer/vocab.json")
     args=parser.parse_args()
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
@@ -29,6 +32,14 @@ def main():
     if args.command=="prepare-corpus":
         result=prepare_corpus(Path(args.input),Path(args.output_dir)); print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="passed" else 1)
+    if args.command=="build-tokenizer":
+        tokenizer=SinhalaTokenizer.from_jsonl(args.input,args.min_frequency); tokenizer.save(args.vocab_out)
+        print(json.dumps({"status":"passed","vocabulary_size":len(tokenizer.tokens),"vocab_path":args.vocab_out,"tokenizer_type":"unicode_codepoint"},ensure_ascii=False,indent=2))
+        return
+    if args.command=="tokenize":
+        tokenizer=SinhalaTokenizer.load(args.vocab); ids=tokenizer.encode(args.text)
+        print(json.dumps({"text":args.text,"token_ids":ids,"decoded":tokenizer.decode(ids)},ensure_ascii=False,indent=2))
+        return
     run_chat()
 
 if __name__=="__main__": main()
