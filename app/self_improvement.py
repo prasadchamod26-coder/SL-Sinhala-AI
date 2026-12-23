@@ -53,6 +53,18 @@ def build_improvement_proposals(report: dict[str, Any]) -> list[dict[str, Any]]:
                 "requires_human_approval": True,
                 "source": "static_heuristic",
             })
+    for finding in report.get("flow_findings", []):
+        target = str(finding.get("path", ""))
+        proposals.append({
+            "title": f"Review possible data flow to {finding.get('sink', 'sensitive sink')} in {target}",
+            "target": target,
+            "reason": f"{finding.get('message', 'Possible external input flow')} Line: {finding.get('line', 'unknown')}.",
+            "suggested_action": "Trace the value manually, confirm trust boundaries, and verify validation or sanitization.",
+            "risk": finding.get("severity", "medium"),
+            "confidence": finding.get("confidence", "low"),
+            "requires_human_approval": True,
+            "source": "static_data_flow_heuristic",
+        })
     return proposals
 
 

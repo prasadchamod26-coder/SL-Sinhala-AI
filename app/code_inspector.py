@@ -10,6 +10,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from app.code_graph import build_code_graph
+
 _ALLOWED_ROOT_FILES = {"main.py"}
 _ALLOWED_DIRS = {"app", "config", "tests"}
 
@@ -209,4 +211,5 @@ def inspect_project(root: str | Path = ".") -> dict[str, Any]:
         "findings": all_findings,
         "status": "passed" if errors == 0 else "completed_with_errors",
         "files": results,
+        **build_code_graph(project_root, results),
     }
