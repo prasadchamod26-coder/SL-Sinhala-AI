@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 1.7.0-core
+## Current stage: 1.6.3-core
 
 ## Permanent mission
 Build an independent, human-owned Sinhala AI that progressively develops Sinhala language understanding, reasoning, planning, memory and verifiable self-improvement. A core deadline is to enable the AI to identify, create and deliver a lawful, ethical product or service and begin earning revenue through its own capabilities within 12 months of project start. The business and its assets remain human-owned. Human approval is mandatory for payments, contracts, public statements/deployments and external commitments. Revenue generation is a capability goal, not permission for unrestricted autonomous action.
@@ -19,12 +19,11 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 - Human-review proposals, repair plans and candidate bundles can be stored in the SQLite approval queue.
 - Read-only candidate snapshot validation and human-labelled pull-request test workflow.
 - Idempotent mission-goal seeding for both new and existing local databases, including the 12-month AI revenue objective.
-- Auditable local learning-cycle orchestrator: validates a rights-reviewed corpus, requires non-empty train/validation/test splits, trains an isolated GRU candidate, validates finite held-out metrics, hashes artifacts, and marks the candidate as awaiting human review. It never activates or replaces a model automatically.
 
 ## Honest capability boundary
 The 12-month revenue objective is currently recorded as a persistent goal; it is not an implemented autonomous business capability. The AI does not yet independently discover customers, create and deliver commercial products, collect payments or earn revenue. Any future commercial actions must follow the human-approval policy.
 
-The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. The learning-cycle orchestrator currently trains only from a supplied local JSONL corpus; it does not autonomously crawl the public web, verify copyright licences, or establish semantic understanding. Web research and source-rights verification remain separate future work. No model has been trained on a real user Sinhala corpus yet. The tokenizer uses Unicode code points rather than full grapheme or subword segmentation.
+The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. No model has been trained on a real user Sinhala corpus yet. The tokenizer uses Unicode code points rather than full grapheme or subword segmentation.
 
 Diagnostics and repair plans are static, rule-based aids. They do not prove a root cause or understand program intent. The code graph and data-flow analysis are best-effort AST heuristics with known limitations. A lack of findings does not prove safety.
 
@@ -39,7 +38,6 @@ The candidate patch bundle tool packages complete candidate source and never app
     python main.py package-candidate candidate.json
     python main.py package-candidate candidate.json --output reports/candidate-bundle.json
     python main.py package-candidate candidate.json --queue
-    python main.py learn --input data/sinhala-corpus.jsonl --workspace data/learning
     python main.py validate-candidate candidate.json
     python -m unittest discover -s tests -v
 
@@ -53,11 +51,10 @@ Candidate input format:
 The target must already exist and be inside the Python source allowlist. Candidate content is a full-file replacement snapshot, not a partial diff. Review the generated unified diff and base hash before any human-approved PR process.
 
 ## Next stages
-1. Assemble a lawful, human-reviewed Sinhala corpus with documented rights and privacy review.
-2. Add a controlled web-research/source-review intake with explicit domain and licence approval; do not scrape or train on arbitrary pages.
-3. Train and evaluate Sinhala model candidates on real, permitted data; compare held-out evaluation results rather than synthetic smoke tests.
-4. Build a bounded capability loop that can research opportunities, prepare deliverables and request approval before external or financial actions.
-5. Develop and validate a first commercial service/product workflow against real customer demand; do not claim revenue until payment is verified.
+1. Assemble a Sinhala corpus with independently documented usage rights and privacy review; metadata flags alone are not proof of permission.
+2. Train and evaluate a Sinhala language model on real, permitted data; compare held-out evaluation results rather than synthetic smoke tests.
+3. Build a bounded capability loop that can research opportunities, prepare deliverables and request approval before external or financial actions.
+4. Develop and validate a first commercial service/product workflow against real customer demand; do not claim revenue until payment is verified.
 
 ## Run tests
     python -m unittest discover -s tests -v
