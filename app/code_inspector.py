@@ -14,7 +14,7 @@ _ALLOWED_ROOT_FILES = {"main.py"}
 _ALLOWED_DIRS = {"app", "config", "tests"}
 
 _SECRET_PATTERNS = (
-    ("possible_api_key", re.compile(r"(?i)\\b(api[_-]?key|access[_-]?token)\\s*=\\s*['\"][^'\"]{12,}['\"]")),
+    ("possible_api_key", re.compile(r"(?i)\b(api[_-]?key|access[_-]?token)\s*=\s*['\"][^'\"]{12,}['\"]")),
     ("possible_private_key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
 )
 
