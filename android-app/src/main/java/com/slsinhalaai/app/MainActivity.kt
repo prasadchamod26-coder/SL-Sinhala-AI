@@ -50,8 +50,6 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
-        addMessage("SL Sinhala AI", "ආයුබෝවන්! මම SL Sinhala AI Seed v0.1.\nදැනට මෙය මූලික App අතුරුමුහුණතයි. සැබෑ AI මොළය ඊළඟ අදියරේදී සම්බන්ධ කරනවා.")
-
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -59,7 +57,7 @@ class MainActivity : Activity() {
         input = EditText(this).apply {
             hint = "ඔබගේ අදහස ලියන්න..."
             textSize = 16f
-            singleLine = false
+            setSingleLine(false)
             minLines = 1
             maxLines = 3
         }
@@ -112,7 +110,11 @@ class MainActivity : Activity() {
     }
 
     private fun restoreHistory() {
-        val history = prefs.getString("history", "") ?: return
+        val history = prefs.getString("history", "") ?: ""
+        if (history.isBlank()) {
+            addMessage("SL Sinhala AI", "ආයුබෝවන්! මම SL Sinhala AI Seed v0.1.\nදැනට මෙය මූලික App අතුරුමුහුණතයි. සැබෑ AI මොළය ඊළඟ අදියරේදී සම්බන්ධ කරනවා.")
+            return
+        }
         history.lineSequence().filter { it.contains("|") }.forEach {
             val parts = it.split("|", limit = 2)
             if (parts.size == 2) addMessage(parts[0], parts[1])
