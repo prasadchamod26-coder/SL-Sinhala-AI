@@ -39,7 +39,7 @@ class CoreBrain(context: Context) {
     private fun ensurePlan() {
         if (prefs.contains(planKey)) return
         val tasks = JSONArray()
-            .put(taskJson("goal_contract", "Mission contract", "Define the permanent mission, constraints, and measurable outcomes.", "The $1M / 10-year wealth target and first-revenue-by-month-12 objective are stored and visible.", "FOUNDATION", 1))
+            .put(taskJson("goal_contract", "Mission contract", "Define the permanent mission, constraints, and measurable outcomes.", "The \$1M / 10-year wealth target and first-revenue-by-month-12 objective are stored and visible.", "FOUNDATION", 1))
             .put(taskJson("planner", "Goal decomposition engine", "Break the mission into measurable milestones and smaller tasks.", "The planner can select the next incomplete task and explain why it is next.", "FOUNDATION", 2))
             .put(taskJson("state_store", "Persistent agent state", "Track plans, task status, observations, and progress across app restarts.", "Task status and progress survive app restarts and are auditable.", "FOUNDATION", 3))
             .put(taskJson("research_tools", "Research and knowledge tools", "Add controlled ways to search, read, verify, and store useful knowledge.", "At least one research source can be used with source records and verification.", "CAPABILITIES", 4, true))
