@@ -8,6 +8,7 @@ from app.tokenizer import SinhalaTokenizer
 from app.language_model import BigramLanguageModel, train_and_evaluate
 from app.code_inspector import inspect_project
 from app.diagnostics import build_diagnostic_cases
+from app.repair_planner import build_repair_plans, save_repair_plans
 from app.self_improvement import build_improvement_proposals, save_improvement_proposals
 from app.patch_review import validate_candidate_changes, save_candidate_for_approval
 
@@ -52,6 +53,10 @@ def main():
     diagnose=sub.add_parser("diagnose-code",help="Build prioritized evidence-backed cases from static code inspection")
     diagnose.add_argument("--root",default=".")
     diagnose.add_argument("--output",default=None,help="Optional JSON diagnostic report output path")
+    plan=sub.add_parser("plan-repairs",help="Create evidence-linked repair plans without changing source code")
+    plan.add_argument("--root",default=".")
+    plan.add_argument("--output",default=None,help="Optional JSON repair plan output path")
+    plan.add_argument("--queue",action="store_true",help="Store plans in the human approval queue")
     review=sub.add_parser("review-code",help="Inspect code and queue human-reviewed improvement proposals")
     review.add_argument("--root",default=".")
     review.add_argument("--output",default=None,help="Optional JSON proposal report output path")
@@ -103,6 +108,23 @@ def main():
                 "root_causes_confirmed":False,"source_files_modified":False,
                 "code_executed":False,"human_review_required":True,
                 "inspection_status":report["status"]}
+        rendered=json.dumps(result,ensure_ascii=False,indent=2)
+        if args.output:
+            output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
+            output_path.write_text(rendered+"\\n",encoding="utf-8")
+        print(rendered)
+        return
+    if args.command=="plan-repairs":
+        report=inspect_project(args.root)
+        cases=build_diagnostic_cases(report)
+        plans=build_repair_plans(cases)
+        approval_ids=save_repair_plans(Memory(DATABASE_PATH),plans) if args.queue else []
+        result={"status":"completed","inspection_status":report["status"],
+                "diagnostic_count":len(cases),"repair_plan_count":len(plans),
+                "repair_plans":plans,"approval_ids":approval_ids,
+                "plans_queued":bool(args.queue),"automatic_repair":False,
+                "source_files_modified":False,"generated_code_executed":False,
+                "human_approval_required":True}
         rendered=json.dumps(result,ensure_ascii=False,indent=2)
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
