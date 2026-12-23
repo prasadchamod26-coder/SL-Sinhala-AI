@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 0.6.0-core
+## Current stage: 0.6.1-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
@@ -13,7 +13,7 @@ No hosted AI model, model API, or third-party inference endpoint is used.
 - Statistical character-bigram baseline with held-out perplexity metrics.
 - Optional PyTorch character-level GRU model with embedding, recurrent layer,
   training loop, gradient clipping, saved checkpoint, held-out metrics, and local prompt continuation generation.
-- Standard-library tests plus a separate optional PyTorch smoke test.
+- Standard-library tests plus an optional PyTorch smoke test for training and generation.
 
 ### Honest capability boundary
 The bigram and GRU models are early next-character prediction experiments, not
@@ -39,8 +39,9 @@ JSONL splits. Tiny test datasets validate code only, not language quality.
 ### Run
     python -m unittest discover -s tests -v
     pip install -r requirements-ml.txt
-    python -m unittest tests/test_neural_model.py -v
+    python -m unittest discover -s tests -p test_neural_model.py -v
     python main.py validate-corpus path/to/input.jsonl
     python main.py prepare-corpus path/to/input.jsonl --output-dir data/prepared
     python main.py train-model --data-dir data/prepared --output-dir data/model
-    python main.py train-neural --data-dir data/prepared --output-dir data/neural-model\n    python main.py generate-neural --model-dir data/neural-model --prompt "සිංහල"
+    python main.py train-neural --data-dir data/prepared --output-dir data/neural-model
+    python main.py generate-neural --model-dir data/neural-model --prompt "සිංහල"
