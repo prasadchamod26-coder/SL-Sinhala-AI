@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 1.6.5-core
+## Current stage: 1.6.6-core
 
 ## Permanent mission
 Build an independent, human-owned Sinhala AI that progressively develops Sinhala language understanding, reasoning, planning, memory and verifiable self-improvement. A core deadline is to enable the AI to identify, create and deliver a lawful, ethical product or service and begin earning revenue through its own capabilities within 12 months of project start. The business and its assets remain human-owned. Human approval is mandatory for payments, contracts, public statements/deployments and external commitments. Revenue generation is a capability goal, not permission for unrestricted autonomous action.
@@ -15,7 +15,7 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 - Curated Sinhala source discovery catalog with licence/use restrictions and modality filters; discovery never marks rights as verified or sources as training-ready.
 - Source metadata verification checks canonical licence profiles, commercial-use consistency, HTTPS evidence URL syntax and required restrictions. It is not a legal determination and never approves rights, privacy or training eligibility.
 - Explicit human-reviewed research-to-corpus bridge; web extracts cannot enter training until content review, approved licence, quality score, rights evidence and privacy review are supplied.
-- Unicode-codepoint tokenizer baseline, character-bigram model and optional GRU next-character experiment.
+- NFC-normalized Sinhala grapheme-cluster tokenizer baseline (combining marks, virama conjuncts and joiners kept together), with legacy Unicode-codepoint vocabulary loading; character-bigram model and optional GRU next-token experiment.
 - Read-only Python AST inventory, heuristic risk checks, dependency graph, function call graph and limited data-flow hints.
 - Evidence-backed diagnostic cases and deterministic repair plans.
 - Candidate patch bundle packaging: validates explicitly supplied full-file source, computes SHA-256 base/candidate hashes, creates unified diffs and provides a human review checklist.
@@ -27,7 +27,7 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 ## Honest capability boundary
 The 12-month revenue objective is currently recorded as a persistent goal; it is not an implemented autonomous business capability. The AI does not yet independently discover customers, create and deliver commercial products, collect payments or earn revenue. Any future commercial actions must follow the human-approval policy.
 
-The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. No model has been trained on a real user Sinhala corpus yet. The tokenizer uses Unicode code points rather than full grapheme or subword segmentation.
+The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. No model has been trained on a real user Sinhala corpus yet. The tokenizer now groups common Sinhala grapheme sequences (combining marks, virama conjuncts and joiners) but is a practical baseline, not a complete UAX #29 implementation or a subword tokenizer.
 
 Diagnostics and repair plans are static, rule-based aids. They do not prove a root cause or understand program intent. The code graph and data-flow analysis are best-effort AST heuristics with known limitations. A lack of findings does not prove safety.
 
