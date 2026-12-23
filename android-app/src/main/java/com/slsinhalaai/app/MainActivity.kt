@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("sl_sinhala_ai", MODE_PRIVATE) }
     private val learningCore by lazy { LearningCore(this) }
     private val coreBrain by lazy { CoreBrain(this) }
+    private val agentPlanner by lazy { AgentPlanner(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -350,6 +351,24 @@ class MainActivity : Activity() {
         }
         content.addView(nextCard, margin(0, 0, 0, 12))
 
+        val plannerCard = card()
+        plannerCard.addView(label("AI AUTONOMOUS PLANNER", 10f, cyan, true))
+        plannerCard.addView(label("මෙහෙවර අනුව ඊළඟ සංවර්ධන කාර්යයන් AI Model එකෙන්ම යෝජනා කරවා මෙහි සුරකින්න.", 12f, muted, false), margin(0, 6, 0, 8))
+        val generatePlanButton = Button(this).apply {
+            text = "Generate plan with AI"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(38, 104, 128)))
+            setOnClickListener { generateAgentPlan() }
+        }
+        plannerCard.addView(generatePlanButton)
+        agentPlanner.savedPlan().forEachIndexed { index, task ->
+            plannerCard.addView(label("${index + 1}. ${task.title}", 14f, white, true), margin(0, 9, 0, 2))
+            plannerCard.addView(label("ඊළඟට මෙය ඇයි: ${task.reason}", 11f, muted, false))
+            plannerCard.addView(label("සාර්ථකත්ව පරීක්ෂාව: ${task.success}", 11f, cyan, false), margin(0, 3, 0, 0))
+        }
+        content.addView(plannerCard, margin(0, 0, 0, 12))
+
         content.addView(label("MISSION TASKS", 10f, muted, true), margin(0, 0, 0, 8))
         coreBrain.tasks().forEach { task ->
             val c = card()
@@ -386,6 +405,24 @@ class MainActivity : Activity() {
         boundary.addView(label("HONEST CAPABILITY BOUNDARY", 10f, purple, true))
         boundary.addView(label("මෙම v0.2.0 අදියරේදී Core Brain එක mission contract, local task plan, persistent task status සහ deterministic next-task selection ක්‍රියාත්මක කරයි. තවම තමන්ම Internet පර්යේෂණ කිරීම, code වෙනස් කිරීම, model training හෝ මුදල් උපයාගැනීම සිදු නොකරයි. ඒවාට Research, Tool, Sandbox සහ Approval modules පසුව සම්බන්ධ කරමු.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(boundary, margin(0, 4, 0, 12))
+    }
+
+    private fun generateAgentPlan() {
+        Toast.makeText(this, "AI එක මෙහෙවර විශ්ලේෂණය කර සැලැස්මක් සකස් කරයි...", Toast.LENGTH_LONG).show()
+        agentPlanner.generateMissionPlan { result ->
+            runOnUiThread {
+                result.onSuccess {
+                    Toast.makeText(this, "AI සැලැස්ම සකස් කර දුරකථනයේ සුරැකුවා.", Toast.LENGTH_LONG).show()
+                    showPage("Core")
+                }.onFailure { error ->
+                    AlertDialog.Builder(this)
+                        .setTitle("AI සැලැස්ම සකස් කළ නොහැක")
+                        .setMessage(error.message ?: "නැවත උත්සාහ කරන්න.")
+                        .setPositiveButton("හරි", null)
+                        .show()
+                }
+            }
+        }
     }
 
     private fun buildEvolutionPage() {
