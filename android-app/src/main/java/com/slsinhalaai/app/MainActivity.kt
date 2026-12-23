@@ -133,12 +133,12 @@ class MainActivity : Activity() {\n    private data class ModuleItem(val number:
 
         content.addView(label("SYSTEM MODULES", 11f, muted, true), margin(0, 0, 0, 9))
         val modules = listOf(
-            Triple("01", "AI CHAT", "Chat interface ready", cyan),
-            Triple("02", "RESEARCH", "Planned module", purple),
-            Triple("03", "SKILLS", "Planned module", cyan),
-            Triple("04", "MEMORY", "Local chat history active", purple),
-            Triple("05", "REVENUE", "Planned module", cyan),
-            Triple("06", "SECURITY", "Policy foundation created", purple)
+            ModuleItem("01", "AI CHAT", "Chat interface ready", cyan),
+            ModuleItem("02", "RESEARCH", "Planned module", purple),
+            ModuleItem("03", "SKILLS", "Planned module", cyan),
+            ModuleItem("04", "MEMORY", "Local chat history active", purple),
+            ModuleItem("05", "REVENUE", "Planned module", cyan),
+            ModuleItem("06", "SECURITY", "Policy foundation created", purple)
         )
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (i in modules.indices step 2) {
