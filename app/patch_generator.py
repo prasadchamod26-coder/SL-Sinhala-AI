@@ -96,6 +96,12 @@ def verify_candidate_bundle_integrity(
         changes[relative] = candidate
 
     validation = validate_candidate_changes(changes, project_root)
+    # The validator reports syntax errors as status="rejected" rather than
+    # raising. Convert that result into a hard failure here so invalid source
+    # can never be treated as an eligible review bundle.
+    if validation.get("status") != "passed":
+        raise ValueError("Candidate failed static validation; bundle integrity check rejected it.")
+
     root = Path(project_root).resolve()
     results = []
     for item in files:
@@ -122,7 +128,7 @@ def verify_candidate_bundle_integrity(
             "diff_matches": diff_matches,
             "change_status_matches": status_matches,
         })
-    passed = validation.get("status") == "passed" and all(
+    passed = all(
         all(value for key, value in item.items() if key != "path")
         for item in results
     )
