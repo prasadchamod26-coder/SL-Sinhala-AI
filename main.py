@@ -13,6 +13,7 @@ from app.self_improvement import build_improvement_proposals, save_improvement_p
 from app.patch_review import validate_candidate_changes, save_candidate_for_approval
 from app.patch_generator import build_candidate_bundle, save_candidate_bundle
 from app.code_drafter import draft_mutable_default_repair
+from app.repair_pipeline import build_repair_draft_report, queue_repair_draft_bundles
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -62,6 +63,10 @@ def main():
     review=sub.add_parser("review-code",help="Inspect code and queue human-reviewed improvement proposals")
     review.add_argument("--root",default=".")
     review.add_argument("--output",default=None,help="Optional JSON proposal report output path")
+    pipeline=sub.add_parser("build-repair-drafts",help="Turn supported static findings into human-review candidate bundles")
+    pipeline.add_argument("--root",default=".")
+    pipeline.add_argument("--output",default="reports/repair-draft-bundles.json")
+    pipeline.add_argument("--queue",action="store_true",help="Queue bundles for explicit human approval")
     draft=sub.add_parser("draft-repair",help="Draft a narrow mutable-default candidate for human review only")
     draft.add_argument("path",help="Existing Python source path inside the project")
     draft.add_argument("--line",type=int,required=True,help="Function definition line reported by static inspection")
@@ -141,6 +146,16 @@ def main():
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
             output_path.write_text(rendered+"\\n",encoding="utf-8")
+        print(rendered)
+        return
+    if args.command=="build-repair-drafts":
+        report=build_repair_draft_report(args.root)
+        approval_ids=queue_repair_draft_bundles(Memory(DATABASE_PATH),report) if args.queue else []
+        report["approval_ids"]=approval_ids
+        report["bundles_queued"]=bool(args.queue)
+        rendered=json.dumps(report,ensure_ascii=False,indent=2)
+        output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
+        output_path.write_text(rendered+"\\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="draft-repair":
