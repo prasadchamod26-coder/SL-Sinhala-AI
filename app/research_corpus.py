@@ -57,9 +57,9 @@ def import_reviewed_research(input_path, output_path):
         return {"status": "blocked", "reason": "no reviewed research records found",
                 "imported": 0, "output_written": False}
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8", newline="\\n") as stream:
+    with output_path.open("w", encoding="utf-8", newline="\n") as stream:
         for row in rows:
-            stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+            stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
     return {"status": "passed", "imported": len(rows), "output_path": str(output_path),
             "output_written": True,
             "notice": "Imported records still require corpus validation and train/validation/test preparation."}
