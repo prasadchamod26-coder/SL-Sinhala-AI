@@ -16,6 +16,7 @@ from app.code_drafter import draft_mutable_default_repair
 from app.repair_pipeline import build_repair_draft_report, queue_repair_draft_bundles
 from app.web_research import research_sources
 from app.research_corpus import import_reviewed_research
+from app.source_discovery import discover_sources
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -34,6 +35,10 @@ def main():
     research.add_argument("input",help="JSONL source manifest with rights and privacy declarations")
     research.add_argument("--output-dir",default="data/web-research")
     research.add_argument("--allow-host",action="append",required=True,help="Exact HTTPS hostname allowed; repeat for each host")
+    discovery=sub.add_parser("discover-sources",help="List curated Sinhala data-source candidates; metadata only")
+    discovery.add_argument("--commercial-only",action="store_true")
+    discovery.add_argument("--modality",choices=["text","audio_and_transcripts","text_and_annotations"])
+    discovery.add_argument("--output",default=None)
     reviewed=sub.add_parser("import-reviewed-research",help="Import only human-approved web research records into a corpus JSONL file")
     reviewed.add_argument("input",help="Research records JSONL after manual review")
     reviewed.add_argument("output",help="Destination corpus JSONL path")
@@ -93,6 +98,10 @@ def main():
         result=research_sources(args.input,args.output_dir,args.allow_host)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="completed" else 1)
+    if args.command=="discover-sources":
+        result=discover_sources(commercial_only=args.commercial_only,modality=args.modality,output_path=args.output)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        return
     if args.command=="import-reviewed-research":
         result=import_reviewed_research(args.input,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
