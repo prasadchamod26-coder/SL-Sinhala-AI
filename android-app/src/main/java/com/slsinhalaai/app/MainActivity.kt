@@ -1,6 +1,18 @@
 package com.slsinhalaai.app
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import android.provider.Settings
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import android.os.Bundle
 import android.os.Build
 import android.view.WindowInsets
@@ -38,6 +50,121 @@ class MainActivity : Activity() {
         window.navigationBarColor = bg
         window.decorView.systemUiVisibility = 0
         showPage("Dashboard")
+        checkForAppUpdate()
+    }
+
+
+    private fun checkForAppUpdate(showNoUpdate: Boolean = false) {
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://api.github.com/repos/prasadchamod26-coder/SL-Sinhala-AI/releases/latest").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "SL-Sinhala-AI-Android")
+                }
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) throw Exception("Release check failed")
+                val release = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                val tag = release.optString("tag_name")
+                val assets = release.optJSONArray("assets") ?: return@Thread
+                var apkUrl: String? = null
+                for (i in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(i)
+                    if (asset.optString("name") == "android-app-release.apk") {
+                        apkUrl = asset.optString("browser_download_url")
+                        break
+                    }
+                }
+                val latestCode = tag.removePrefix("v").split(".").fold(0L) { acc, part ->
+                    acc * 1000L + (part.toLongOrNull() ?: 0L)
+                }
+                val currentCode = if (Build.VERSION.SDK_INT >= 28) packageManager.getPackageInfo(packageName, 0).longVersionCode
+                    else @Suppress("DEPRECATION") packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
+                runOnUiThread {
+                    if (apkUrl != null && latestCode > currentCode) {
+                        AlertDialog.Builder(this)
+                            .setTitle("Update available / අලුත් Update එකක්")
+                            .setMessage("SL Sinhala AI $tag ලබාගත හැකියි. දැන් Download කර Install කරන්නද?")
+                            .setNegativeButton("පසුව") { d, _ -> d.dismiss() }
+                            .setPositiveButton("Download & Install") { _, _ -> downloadAndInstallUpdate(apkUrl) }
+                            .show()
+                    } else if (showNoUpdate) {
+                        Toast.makeText(this, "ඔබ භාවිතා කරන්නේ අලුත්ම Version එකයි.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            } catch (_: Exception) {
+                if (showNoUpdate) runOnUiThread {
+                    Toast.makeText(this, "Update පරීක්ෂා කිරීමට Internet සම්බන්ධතාවය පරීක්ෂා කරන්න.", Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun downloadAndInstallUpdate(apkUrl: String) {
+        Toast.makeText(this, "Update එක Download වෙමින් පවතී...", Toast.LENGTH_LONG).show()
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    instanceFollowRedirects = true
+                    setRequestProperty("User-Agent", "SL-Sinhala-AI-Android")
+                }
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) throw Exception("Download failed")
+                val apkFile = File(cacheDir, "sl-sinhala-ai-update.apk")
+                connection.inputStream.use { input ->
+                    FileOutputStream(apkFile).use { output -> input.copyTo(output) }
+                }
+                if (!apkFile.exists() || apkFile.length() < 100000L) throw Exception("Downloaded APK is invalid")
+                runOnUiThread {
+                    Toast.makeText(this, "Download සම්පූර්ණයි.", Toast.LENGTH_SHORT).show()
+                    installDownloadedUpdate(apkFile)
+                }
+            } catch (_: Exception) {
+                runOnUiThread { Toast.makeText(this, "Update Download අසාර්ථකයි. පසුව නැවත උත්සාහ කරන්න.", Toast.LENGTH_LONG).show() }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun installDownloadedUpdate(apkFile: File) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            AlertDialog.Builder(this)
+                .setTitle("Install permission required")
+                .setMessage("SL Sinhala AI Update එක Install කිරීමට මෙම App එකට අවසර දෙන්න. Settings වෙත ගොස් 'Allow from this source' සක්‍රිය කරන්න. ඉන්පසු App එක නැවත විවෘත කරන්න.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Open Settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                }
+                .show()
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apkFile)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "APK Installer විවෘත කළ නොහැක.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val pendingApk = File(cacheDir, "sl-sinhala-ai-update.apk")
+        if (pendingApk.exists() && pendingApk.length() > 100000L &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls())) {
+            pendingApk.deleteOnExit()
+            installDownloadedUpdate(pendingApk)
+        }
     }
 
     private fun showPage(page: String) {
@@ -117,7 +244,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         labels.addView(label("SL SINHALA AI", 17f, white, true))
-        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1", 9f, muted, true))
+        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1.1", 9f, muted, true))
         box.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val status = TextView(this).apply {
             text = "● SEED"
@@ -125,6 +252,7 @@ class MainActivity : Activity() {
             setTextColor(cyan)
             setPadding(dp(10), dp(7), dp(10), dp(7))
             background = shape(panel2, 20)
+            setOnClickListener { checkForAppUpdate(showNoUpdate = true) }
         }
         box.addView(status)
         return box
