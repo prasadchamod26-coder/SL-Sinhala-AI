@@ -194,7 +194,13 @@ class MainActivity : Activity() {
         }
         root.addView(header())
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(content, LinearLayout.LayoutParams(
+        val pageScroll = ScrollView(this).apply {
+            isFillViewport = false
+            addView(content, ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(pageScroll, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         root.addView(navigation(page))
@@ -322,7 +328,7 @@ class MainActivity : Activity() {
         val mission = card()
         mission.addView(label("PERMANENT MISSION", 10f, cyan, true))
         mission.addView(label("Build a sustainable, human-owned business powered by an increasingly capable AI system.", 15f, white, true), margin(0, 7, 0, 7))
-        mission.addView(label("10-year net-worth target: $1,000,000 USD", 14f, cyan, true))
+        mission.addView(label("10-year net-worth target: \$1,000,000 USD", 14f, cyan, true))
         mission.addView(label("First verified revenue target: within 12 months", 12f, muted, false), margin(0, 4, 0, 0))
         mission.addView(label("Ownership: Human-owned legal business", 12f, muted, false), margin(0, 4, 0, 0))
         content.addView(mission, margin(0, 0, 0, 12))
