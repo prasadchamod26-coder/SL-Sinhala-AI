@@ -7,18 +7,19 @@ from app.memory import Memory
 from app.tokenizer import SinhalaTokenizer
 from app.language_model import BigramLanguageModel, train_and_evaluate
 from app.code_inspector import inspect_project
+from app.diagnostics import build_diagnostic_cases
 from app.self_improvement import build_improvement_proposals, save_improvement_proposals
 from app.patch_review import validate_candidate_changes, save_candidate_for_approval
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
     agent=SeedAgent(Memory(DATABASE_PATH))
-    print("\nSL Sinhala AI — Independent Core v0.3")
+    print("\\nSL Sinhala AI — Independent Core v0.3")
     print("පිටවීමට exit ලියන්න. මෙය දේශීය සැලසුම් සහ මතක පද්ධතියකි.")
     while True:
-        text=input("\nඔබ: ").strip()
+        text=input("\\nඔබ: ").strip()
         if text.lower()=="exit": print("SL Sinhala AI: නැවත හමුවෙමු."); break
-        print("\nSL Sinhala AI:",agent.handle(text))
+        print("\\nSL Sinhala AI:",agent.handle(text))
 
 def main():
     parser=argparse.ArgumentParser(description="SL Sinhala AI independent core")
@@ -48,6 +49,9 @@ def main():
     inspect=sub.add_parser("inspect-code",help="Read-only static inventory of project Python code")
     inspect.add_argument("--root",default=".")
     inspect.add_argument("--output",default=None,help="Optional JSON report output path")
+    diagnose=sub.add_parser("diagnose-code",help="Build prioritized evidence-backed cases from static code inspection")
+    diagnose.add_argument("--root",default=".")
+    diagnose.add_argument("--output",default=None,help="Optional JSON diagnostic report output path")
     review=sub.add_parser("review-code",help="Inspect code and queue human-reviewed improvement proposals")
     review.add_argument("--root",default=".")
     review.add_argument("--output",default=None,help="Optional JSON proposal report output path")
@@ -87,11 +91,24 @@ def main():
         report=inspect_project(args.root)
         rendered=json.dumps(report,ensure_ascii=False,indent=2)
         if args.output:
-            output_path=Path(args.output)
-            output_path.parent.mkdir(parents=True,exist_ok=True)
-            output_path.write_text(rendered+"\n",encoding="utf-8")
+            output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
+            output_path.write_text(rendered+"\\n",encoding="utf-8")
         print(rendered)
         raise SystemExit(0 if report["status"]=="passed" else 1)
+    if args.command=="diagnose-code":
+        report=inspect_project(args.root)
+        cases=build_diagnostic_cases(report)
+        result={"status":"completed","diagnostic_count":len(cases),
+                "diagnostic_cases":cases,"analysis_mode":"read_only_static_evidence",
+                "root_causes_confirmed":False,"source_files_modified":False,
+                "code_executed":False,"human_review_required":True,
+                "inspection_status":report["status"]}
+        rendered=json.dumps(result,ensure_ascii=False,indent=2)
+        if args.output:
+            output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
+            output_path.write_text(rendered+"\\n",encoding="utf-8")
+        print(rendered)
+        return
     if args.command=="validate-candidate":
         payload=json.loads(Path(args.input).read_text(encoding="utf-8"))
         changes=payload.get("files") if isinstance(payload,dict) else None
@@ -104,24 +121,20 @@ def main():
         raise SystemExit(0 if report["status"]=="passed" else 1)
     if args.command=="review-code":
         report=inspect_project(args.root)
+        cases=build_diagnostic_cases(report)
+        report["diagnostic_cases"]=cases
         proposals=build_improvement_proposals(report)
         memory=Memory(DATABASE_PATH)
         approval_ids=save_improvement_proposals(memory,proposals)
-        result={
-            "status":"completed",
-            "inspection_status":report["status"],
-            "files_scanned":report["files_scanned"],
-            "proposal_count":len(proposals),
-            "approval_ids":approval_ids,
-            "proposals":proposals,
-            "source_files_modified":False,
-            "generated_code_executed":False,
-        }
+        result={"status":"completed","inspection_status":report["status"],
+                "files_scanned":report["files_scanned"],"diagnostic_count":len(cases),
+                "proposal_count":len(proposals),"approval_ids":approval_ids,
+                "diagnostic_cases":cases,"proposals":proposals,
+                "source_files_modified":False,"generated_code_executed":False}
         rendered=json.dumps(result,ensure_ascii=False,indent=2)
         if args.output:
-            output_path=Path(args.output)
-            output_path.parent.mkdir(parents=True,exist_ok=True)
-            output_path.write_text(rendered+"\n",encoding="utf-8")
+            output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
+            output_path.write_text(rendered+"\\n",encoding="utf-8")
         print(rendered)
         return
     run_chat()
