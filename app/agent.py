@@ -10,14 +10,19 @@ class SeedAgent:
     def __init__(self, memory: Memory):
         self.memory = memory
         self.planner = GoalPlanner()
-        self._seed_goals_if_empty()
+        self._seed_goals_if_missing()
 
-    def _seed_goals_if_empty(self):
-        if self.memory.goals():
-            return
+    def _seed_goals_if_missing(self):
+        # Idempotent seed/migration: add newly introduced mission goals to
+        # existing databases without deleting or duplicating user goals.
+        existing_names = {goal["title"] for goal in self.memory.goals()}
         for goal in INITIAL_GOALS:
+            if goal.name in existing_names:
+                continue
             goal_id = self.memory.create_goal(goal.name, goal.target)
-            self.memory.add_tasks(goal_id, [t.as_dict() for t in self.planner.decompose(goal.target)])
+            self.memory.add_tasks(
+                goal_id, [task.as_dict() for task in self.planner.decompose(goal.target)]
+            )
 
     def status(self):
         goals = self.memory.goals()

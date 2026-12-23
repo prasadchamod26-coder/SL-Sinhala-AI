@@ -22,10 +22,28 @@ class PlannerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             memory = Memory(Path(folder) / "core.db")
             agent = SeedAgent(memory)
-            self.assertGreaterEqual(len(memory.goals()), 3)
+            goals = memory.goals()
+            self.assertGreaterEqual(len(goals), 4)
+            income_goal = next(g for g in goals if g["title"] == "මාස 12 තුළ AI ස්වයං ආදායම")
+            self.assertIn("මාස 12ක් ඇතුළත", income_goal["description"])
+            self.assertIn("මිනිස් අනුමැතිය", income_goal["description"])
             reply = agent.handle("මේක මතක තබාගන්න")
             self.assertIn("සුරැකුවා", reply)
             self.assertEqual(memory.recent(1)[0]["content"], "මේක මතක තබාගන්න")
+
+    def test_agent_adds_new_mission_goal_to_existing_database_without_duplicates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            memory = Memory(Path(folder) / "core.db")
+            memory.create_goal("පැරණි පරිශීලක ඉලක්කය", "පැරණි විස්තර")
+            SeedAgent(memory)
+            first_titles = [goal["title"] for goal in memory.goals()]
+            self.assertIn("පැරණි පරිශීලක ඉලක්කය", first_titles)
+            self.assertIn("මාස 12 තුළ AI ස්වයං ආදායම", first_titles)
+            self.assertEqual(len(first_titles), 5)
+            SeedAgent(memory)
+            second_titles = [goal["title"] for goal in memory.goals()]
+            self.assertEqual(len(second_titles), 5)
+            self.assertEqual(len(second_titles), len(set(second_titles)))
 
     def test_plan_is_saved(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -33,7 +51,7 @@ class PlannerTests(unittest.TestCase):
             agent = SeedAgent(memory)
             reply = agent.plan_goal("Create a verified Sinhala corpus")
             self.assertIn("යෝජිත පියවර", reply)
-            self.assertEqual(len(memory.tasks()), 20)
+            self.assertEqual(len(memory.tasks()), 25)
 
 
 if __name__ == "__main__":

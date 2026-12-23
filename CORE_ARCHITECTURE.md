@@ -1,10 +1,13 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 1.6.2-core
+## Current stage: 1.6.3-core
 
-No hosted AI model, model API, or third-party inference endpoint is used.
+## Permanent mission
+Build an independent, human-owned Sinhala AI that progressively develops Sinhala language understanding, reasoning, planning, memory and verifiable self-improvement. A core deadline is to enable the AI to identify, create and deliver a lawful, ethical product or service and begin earning revenue through its own capabilities within 12 months of project start. The business and its assets remain human-owned. Human approval is mandatory for payments, contracts, public statements/deployments and external commitments. Revenue generation is a capability goal, not permission for unrestricted autonomous action.
 
-### Implemented
+The initial goal seed now explicitly records this 12-month revenue objective. Existing SQLite databases receive newly introduced mission goals idempotently: existing user goals are preserved and seeded goals are not duplicated.
+
+## Implemented
 - SQLite persistent memory, goals, tasks, decisions and approval queue.
 - Local deterministic goal decomposition and fail-closed policy.
 - Sinhala corpus intake and validation pipeline with provenance and privacy gates.
@@ -15,15 +18,18 @@ No hosted AI model, model API, or third-party inference endpoint is used.
 - Narrow mutable-default repair drafting template: creates a candidate snapshot for one simple literal list/dict/set default, preserving function docstrings, without writing or executing source; human review remains mandatory.
 - Human-review proposals, repair plans and candidate bundles can be stored in the SQLite approval queue.
 - Read-only candidate snapshot validation and human-labelled pull-request test workflow.
+- Idempotent mission-goal seeding for both new and existing local databases, including the 12-month AI revenue objective.
 
-### Honest capability boundary
+## Honest capability boundary
+The 12-month revenue objective is currently recorded as a persistent goal; it is not an implemented autonomous business capability. The AI does not yet independently discover customers, create and deliver commercial products, collect payments or earn revenue. Any future commercial actions must follow the human-approval policy.
+
 The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. No model has been trained on a real user Sinhala corpus yet. The tokenizer uses Unicode code points rather than full grapheme or subword segmentation.
 
 Diagnostics and repair plans are static, rule-based aids. They do not prove a root cause or understand program intent. The code graph and data-flow analysis are best-effort AST heuristics with known limitations. A lack of findings does not prove safety.
 
 The candidate patch bundle tool packages complete candidate source and never applies it. The limited mutable-default drafting template is a deterministic source transformation, not semantic AI reasoning: it only supports one literal list/dict/set default in a function, preserves a leading docstring, refuses ambiguous cases, and warns that explicitly passing None changes behavior. Drafts are syntax-checked and packaged for review; they do not change project files, execute candidate code, merge branches or deploy anything. Human review remains mandatory.
 
-### Commands
+## Commands
     python main.py inspect-code
     python main.py diagnose-code
     python main.py plan-repairs
@@ -44,11 +50,11 @@ Candidate input format:
 
 The target must already exist and be inside the Python source allowlist. Candidate content is a full-file replacement snapshot, not a partial diff. Review the generated unified diff and base hash before any human-approved PR process.
 
-### Next stages
-1. Add narrowly scoped, test-backed source transformation templates for specific confirmed issue classes.
-2. Create a branch/PR workflow that only runs after explicit human approval.
-3. Strengthen candidate testing, rollback and integrity checks. (The 1.6.2 integrity verifier rechecks allowlisted paths, syntax, hashes, diffs and safety flags.)
-4. Assemble a lawful, human-reviewed Sinhala corpus and train/evaluate larger models when data and compute are available.
+## Next stages
+1. Assemble a lawful, human-reviewed Sinhala corpus with documented rights and privacy review.
+2. Train and evaluate a Sinhala language model on real, permitted data; compare held-out evaluation results rather than synthetic smoke tests.
+3. Build a bounded capability loop that can research opportunities, prepare deliverables and request approval before external or financial actions.
+4. Develop and validate a first commercial service/product workflow against real customer demand; do not claim revenue until payment is verified.
 
-### Run tests
+## Run tests
     python -m unittest discover -s tests -v
