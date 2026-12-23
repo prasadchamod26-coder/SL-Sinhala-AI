@@ -18,7 +18,7 @@ def _steps_for(rule_id: str, source: str) -> tuple[str, list[str], list[str]]:
         ], ["python main.py inspect-code"])
     if source == "static_data_flow_heuristic":
         return ("Review possible external-input data flow", [
-            "Trace the reported value from its source to the sensitive sink.",
+            "Trace from the external input source to its sensitive sink.",
             "Verify input validation, context-appropriate encoding and sanitization.",
             "If reachable, design a focused regression test before changing code.",
             "Submit the smallest candidate change for human review.",
