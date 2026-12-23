@@ -15,7 +15,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-class MainActivity : Activity() {
+class MainActivity : Activity() {\n    private data class ModuleItem(val number: String, val title: String, val description: String, val color: Int)
     private val bg = Color.rgb(7, 12, 27)
     private val panel = Color.rgb(17, 25, 46)
     private val panel2 = Color.rgb(23, 34, 59)
@@ -154,11 +154,11 @@ class MainActivity : Activity() {
         content.addView(note, margin(0, 4, 0, 0))
     }
 
-    private fun moduleCard(item: Triple<String, String, String, Int>): View {
+    private fun moduleCard(item: ModuleItem): View {
         val c = card()
-        c.addView(label(item.first, 10f, item.fourth, true))
-        c.addView(label(item.second, 14f, white, true), margin(0, 6, 0, 3))
-        c.addView(label(item.third, 10f, muted, false))
+        c.addView(label(item.number, 10f, item.color, true))
+        c.addView(label(item.title, 14f, white, true), margin(0, 6, 0, 3))
+        c.addView(label(item.description, 10f, muted, false))
         return c
     }
 
