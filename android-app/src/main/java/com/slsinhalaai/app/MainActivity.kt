@@ -15,7 +15,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-class MainActivity : Activity() {\n    private data class ModuleItem(val number: String, val title: String, val description: String, val color: Int)
+class MainActivity : Activity() {
+    private data class ModuleItem(val number: String, val title: String, val description: String, val color: Int)
     private val bg = Color.rgb(7, 12, 27)
     private val panel = Color.rgb(17, 25, 46)
     private val panel2 = Color.rgb(23, 34, 59)
