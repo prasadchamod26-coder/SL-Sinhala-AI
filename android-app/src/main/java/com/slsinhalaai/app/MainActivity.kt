@@ -412,7 +412,7 @@ class MainActivity : Activity() {
         chatBox.addView(thinking, margin(0, 8, 0, 8))
         val history = prefs.getString("history", "") ?: ""
         val messages = org.json.JSONArray()
-        history.lineSequence().filter { it.contains("|") }.takeLast(12).forEach { line ->
+        history.lineSequence().filter { it.contains("|") }.toList().takeLast(12).forEach { line ->
             val parts = line.split("|", limit = 2)
             if (parts.size == 2) {
                 val role = if (parts[0].startsWith("YOU")) "user" else "assistant"
