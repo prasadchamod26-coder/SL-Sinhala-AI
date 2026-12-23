@@ -8,10 +8,10 @@ Build an independent, human-owned Sinhala AI that progressively develops Sinhala
 The initial goal seed now explicitly records this 12-month revenue objective. Existing SQLite databases receive newly introduced mission goals idempotently: existing user goals are preserved and seeded goals are not duplicated.
 
 ## Implemented
-- SQLite persistent memory, goals, tasks, decisions and approval queue.\n- Bounded public-page research intake: explicit HTTPS host allowlist, DNS private-address blocking, robots.txt checks, redirects rejected before following, no link crawling, size/type limits, and provenance/hash records. Web extracts remain untrusted and are never automatically admitted to training. Redirect responses are rejected by the HTTP handler before a destination request is made.
+- SQLite persistent memory, goals, tasks, decisions and approval queue.\n- Bounded public-page research intake: explicit HTTPS host allowlist, DNS private-address blocking, robots.txt checks, redirects rejected before following, no link crawling, size/type limits, and provenance/hash records. Research manifests require a named human reviewer and timezone-aware rights/privacy review timestamps; fetched extracts remain untrusted and are never automatically admitted to training. Redirect responses are rejected by the HTTP handler before a destination request is made.
 - Local deterministic goal decomposition and fail-closed policy.
 - Sinhala corpus intake and validation pipeline with mandatory rights evidence, privacy rationale and quality review.
-- Curated Sinhala source discovery catalog with licence/use restrictions and modality filters; discovery never marks rights as verified or sources as training-ready.
+- Curated Sinhala source discovery catalog with licence/use restrictions and modality filters; discovery never marks rights as verified or sources as training-ready.\n- Source metadata verification checks canonical licence profiles, commercial-use consistency, HTTPS evidence URL syntax and required restrictions. It is not a legal determination and never approves rights, privacy or training eligibility.
 - Explicit human-reviewed research-to-corpus bridge; web extracts cannot enter training until content review, approved licence, quality score, rights evidence and privacy review are supplied.
 - Unicode-codepoint tokenizer baseline, character-bigram model and optional GRU next-character experiment.
 - Read-only Python AST inventory, heuristic risk checks, dependency graph, function call graph and limited data-flow hints.
@@ -41,7 +41,7 @@ The candidate patch bundle tool packages complete candidate source and never app
     python main.py package-candidate candidate.json --output reports/candidate-bundle.json
     python main.py package-candidate candidate.json --queue
     python main.py validate-candidate candidate.json
-    python main.py discover-sources --commercial-only --output reports/sinhala-sources.json
+    python main.py discover-sources --commercial-only --output reports/sinhala-sources.json\n    python main.py verify-sources\n    python main.py verify-sources --input reports/sinhala-sources.json --output reports/source-verification.json
     python main.py import-reviewed-research data/web-research/research_records.jsonl data/reviewed-corpus.jsonl
     python -m unittest discover -s tests -v
 

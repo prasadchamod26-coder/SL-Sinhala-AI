@@ -49,7 +49,7 @@ class WebResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "privacy_notes"):
             validate_source(item, ["example.org"])
 
-    def test_rejects_userinfo_and_nonstandard_ports(self):
+    def test_requires_named_human_reviewer_and_timezone_aware_review_dates(self):\n        item = source()\n        del item["human_reviewer"]\n        with self.assertRaisesRegex(ValueError, "human_reviewer"):\n            validate_source(item, ["example.org"])\n        item = source()\n        item["rights_reviewed_at"] = "2026-12-24"\n        with self.assertRaisesRegex(ValueError, "timezone"):\n            validate_source(item, ["example.org"])\n\n    def test_rejects_userinfo_and_nonstandard_ports(self):
         with self.assertRaises(ValueError):
             validate_source(source("https://user:pass@example.org/"), ["example.org"])
         with self.assertRaisesRegex(ValueError, "ports"):

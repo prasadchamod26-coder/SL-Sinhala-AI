@@ -68,7 +68,7 @@ def _normalise_host(host):
 def validate_source(source, allowed_hosts):
     if not isinstance(source, dict):
         raise ValueError("each source must be a JSON object")
-    required = ("source_id", "url", "title", "license", "rights_verified", "rights_evidence", "privacy_review", "privacy_notes")
+    required = ("source_id", "url", "title", "license", "rights_verified", "rights_evidence", "privacy_review", "privacy_notes", "human_reviewer", "rights_reviewed_at", "privacy_reviewed_at")
     missing = [key for key in required if key not in source]
     if missing:
         raise ValueError("missing source metadata: " + ", ".join(missing))
