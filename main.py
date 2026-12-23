@@ -11,6 +11,7 @@ from app.diagnostics import build_diagnostic_cases
 from app.repair_planner import build_repair_plans, save_repair_plans
 from app.self_improvement import build_improvement_proposals, save_improvement_proposals
 from app.patch_review import validate_candidate_changes, save_candidate_for_approval
+from app.patch_generator import build_candidate_bundle, save_candidate_bundle
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -60,6 +61,11 @@ def main():
     review=sub.add_parser("review-code",help="Inspect code and queue human-reviewed improvement proposals")
     review.add_argument("--root",default=".")
     review.add_argument("--output",default=None,help="Optional JSON proposal report output path")
+    package=sub.add_parser("package-candidate",help="Package supplied candidate source into a reviewable diff bundle")
+    package.add_argument("input",help="JSON file containing a files object with full candidate source")
+    package.add_argument("--root",default=".")
+    package.add_argument("--output",default="reports/candidate-bundle.json")
+    package.add_argument("--queue",action="store_true",help="Store the bundle in the human approval queue")
     patch=sub.add_parser("validate-candidate",help="Statically validate candidate Python files and queue for human approval")
     patch.add_argument("input",help="JSON file containing a files object with path-to-source entries")
     args=parser.parse_args()
@@ -129,6 +135,17 @@ def main():
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
             output_path.write_text(rendered+"\\n",encoding="utf-8")
+        print(rendered)
+        return
+    if args.command=="package-candidate":
+        payload=json.loads(Path(args.input).read_text(encoding="utf-8"))
+        changes=payload.get("files") if isinstance(payload,dict) else None
+        bundle=build_candidate_bundle(changes,args.root)
+        approval_id=save_candidate_bundle(Memory(DATABASE_PATH),bundle) if args.queue else None
+        bundle["approval_id"]=approval_id
+        rendered=json.dumps(bundle,ensure_ascii=False,indent=2)
+        output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
+        output_path.write_text(rendered+"\\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="validate-candidate":

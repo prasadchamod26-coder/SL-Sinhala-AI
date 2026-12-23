@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 1.4.0-core
+## Current stage: 1.5.0-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
@@ -10,35 +10,43 @@ No hosted AI model, model API, or third-party inference endpoint is used.
 - Sinhala corpus intake and validation pipeline with provenance and privacy gates.
 - Unicode-codepoint tokenizer baseline, character-bigram model and optional GRU next-character experiment.
 - Read-only Python AST inventory, heuristic risk checks, dependency graph, function call graph and limited data-flow hints.
-- Evidence-backed diagnostic cases with priority, source location, confidence, related functions and recommended manual checks.
-- Deterministic repair plans linked to diagnostic evidence, suggested tests and explicit risk controls.
-- Human-review proposals and repair plans can be stored in the SQLite approval queue.
+- Evidence-backed diagnostic cases and deterministic repair plans.
+- Candidate patch bundle packaging: validates explicitly supplied full-file source, computes SHA-256 base/candidate hashes, creates unified diffs and provides a human review checklist.
+- Human-review proposals, repair plans and candidate bundles can be stored in the SQLite approval queue.
 - Read-only candidate snapshot validation and human-labelled pull-request test workflow.
 
 ### Honest capability boundary
 The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. No model has been trained on a real user Sinhala corpus yet. The tokenizer uses Unicode code points rather than full grapheme or subword segmentation.
 
-Diagnostics and repair plans correlate static signals; they do not prove a root cause, understand program intent, or establish that a reported issue is exploitable. The code graph and data-flow analysis are best-effort AST heuristics with known limitations around dynamic dispatch, aliases, containers, return values, interprocedural flow and sanitizers. A lack of findings does not prove safety.
+Diagnostics and repair plans are static, rule-based aids. They do not prove a root cause or understand program intent. The code graph and data-flow analysis are best-effort AST heuristics with known limitations. A lack of findings does not prove safety.
 
-Repair planning is deterministic and rule-based. It produces investigation steps and suggested tests, not verified fixes or generated patches. It does not modify source files, execute candidate code, or run tests. Every code change requires human review and approval.
+The candidate patch bundle tool does **not** autonomously invent or write source-code fixes. It packages complete candidate source explicitly supplied by a human, checks Python syntax, computes hashes and diffs, and can queue the bundle for approval. It does not change project files, execute candidate code, merge branches or deploy anything. Human review remains mandatory.
 
 ### Commands
     python main.py inspect-code
     python main.py diagnose-code
-    python main.py diagnose-code --output reports/diagnostics.json
     python main.py plan-repairs
-    python main.py plan-repairs --output reports/repair-plans.json
     python main.py plan-repairs --queue
-    python main.py review-code
+    python main.py package-candidate candidate.json
+    python main.py package-candidate candidate.json --output reports/candidate-bundle.json
+    python main.py package-candidate candidate.json --queue
+    python main.py validate-candidate candidate.json
+    python -m unittest discover -s tests -v
 
-`diagnose-code` emits prioritized evidence-backed diagnostic cases. `plan-repairs` creates deterministic investigation plans and suggested tests. Add `--queue` only when you want those plans stored in the human approval queue. Neither command modifies source code or executes inspected code.
+Candidate input format:
+    {
+      "files": {
+        "app/example.py": "complete proposed Python source here"
+      }
+    }
+
+The target must already exist and be inside the Python source allowlist. Candidate content is a full-file replacement snapshot, not a partial diff. Review the generated unified diff and base hash before any human-approved PR process.
 
 ### Next stages
-1. Improve diagnostic accuracy with additional tests and carefully scoped static rules.
-2. Generate candidate patch drafts for explicit human review.
-3. Strengthen isolated candidate testing and recovery procedures.
-4. Assemble a lawful, human-reviewed Sinhala corpus with provenance.
-5. Improve tokenization and train/evaluate larger models when lawful data and compute are available.
+1. Add narrowly scoped, test-backed source transformation templates for specific confirmed issue classes.
+2. Create a branch/PR workflow that only runs after explicit human approval.
+3. Strengthen candidate testing, rollback and integrity checks.
+4. Assemble a lawful, human-reviewed Sinhala corpus and train/evaluate larger models when data and compute are available.
 
-### Run
+### Run tests
     python -m unittest discover -s tests -v
