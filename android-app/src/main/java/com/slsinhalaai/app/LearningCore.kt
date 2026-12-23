@@ -88,6 +88,38 @@ class LearningCore(context: Context) {
         return lines.joinToString("\\n")
     }
 
+
+    /** Retrieve the closest human-approved/corrected answer stored on this device. */
+    @Synchronized
+    fun bestReviewedAnswer(question: String): String? {
+        val queryTokens = tokenize(question)
+        if (queryTokens.size < 2) return null
+        val data = records()
+        var bestScore = 0.0
+        var bestAnswer: String? = null
+        for (i in 0 until data.length()) {
+            val item = data.optJSONObject(i) ?: continue
+            val status = item.optString("status")
+            if (status != "human_approved" && status != "human_corrected") continue
+            val oldQuestion = tokenize(item.optString("question"))
+            if (oldQuestion.isEmpty()) continue
+            val overlap = queryTokens.intersect(oldQuestion.toSet()).size.toDouble()
+            val score = overlap / queryTokens.size.coerceAtLeast(oldQuestion.size).toDouble()
+            if (score > bestScore) {
+                bestScore = score
+                bestAnswer = if (status == "human_corrected") item.optString("corrected_answer")
+                    else item.optString("answer")
+            }
+        }
+        return if (bestScore >= 0.45) bestAnswer?.takeIf { it.isNotBlank() } else null
+    }
+
+    private fun tokenize(text: String): List<String> =
+        text.lowercase()
+            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .split(Regex("\\s+"))
+            .filter { it.length > 1 }
+
     private fun records(): JSONArray = try {
         JSONArray(prefs.getString(key, "[]") ?: "[]")
     } catch (_: Exception) {
