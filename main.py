@@ -25,6 +25,16 @@ def main():
     build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1)
     encode=sub.add_parser("tokenize"); encode.add_argument("text"); encode.add_argument("--vocab",default="data/tokenizer/vocab.json")
     train=sub.add_parser("train-model"); train.add_argument("--data-dir",default="data/prepared"); train.add_argument("--output-dir",default="data/model"); train.add_argument("--alpha",type=float,default=0.1)
+    neural=sub.add_parser("train-neural")
+    neural.add_argument("--data-dir",default="data/prepared")
+    neural.add_argument("--output-dir",default="data/neural-model")
+    neural.add_argument("--epochs",type=int,default=3)
+    neural.add_argument("--batch-size",type=int,default=16)
+    neural.add_argument("--sequence-length",type=int,default=64)
+    neural.add_argument("--embedding-dim",type=int,default=48)
+    neural.add_argument("--hidden-size",type=int,default=64)
+    neural.add_argument("--learning-rate",type=float,default=0.003)
+    neural.add_argument("--seed",type=int,default=42)
     args=parser.parse_args()
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
@@ -44,6 +54,11 @@ def main():
         return
     if args.command=="train-model":
         metrics=train_and_evaluate(args.data_dir,args.output_dir,args.alpha)
+        print(json.dumps(metrics,ensure_ascii=False,indent=2))
+        return
+    if args.command=="train-neural":
+        from app.neural_model import train_neural_model
+        metrics=train_neural_model(args.data_dir,args.output_dir,args.epochs,args.batch_size,args.sequence_length,args.embedding_dim,args.hidden_size,args.learning_rate,args.seed)
         print(json.dumps(metrics,ensure_ascii=False,indent=2))
         return
     run_chat()

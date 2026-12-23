@@ -1,0 +1,2 @@
+# Optional PyTorch dependency for neural model training.
+torch>=2.5,<3.0

@@ -1,49 +1,46 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 0.5.0-core
+## Current stage: 0.6.0-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
 ### Implemented
-- SQLite persistent memory for observations, goals, tasks, decisions and approvals.
-- Local deterministic goal decomposition and orchestration.
-- Fail-closed policy: external side effects are not executed.
-- Sinhala corpus intake with Unicode NFC normalization, schema checks, approved
-  licence allowlist, human quality threshold, privacy review, deduplication,
-  deterministic train/validation/test splits, and validation report.
-- Deterministic Sinhala Unicode-codepoint tokenizer with reserved token IDs,
-  vocabulary persistence, encode/decode, and unknown-token handling.
-- Transparent character-level bigram language-model training baseline with
-  saved model weights/counts and validation/test negative log-likelihood and
-  perplexity metrics.
-- Automated unit tests in GitHub Actions.
+- SQLite persistent memory, goals, tasks, decisions and approval queue.
+- Local deterministic goal decomposition and fail-closed policy.
+- Sinhala corpus intake with Unicode normalization, licence checks, privacy review,
+  deduplication, deterministic splits and validation report.
+- Unicode-codepoint tokenizer with vocabulary persistence and encode/decode.
+- Statistical character-bigram baseline with held-out perplexity metrics.
+- Optional PyTorch character-level GRU model with embedding, recurrent layer,
+  training loop, gradient clipping, saved checkpoint and held-out metrics.
+- Standard-library tests plus a separate optional PyTorch smoke test.
 
 ### Honest capability boundary
-The current language model is a statistical character-bigram baseline, not a
-neural network and not a conversational LLM. It learns next-character
-frequencies from the training split; it does not understand meaning or follow
-instructions. The tokenizer uses Unicode code points, not full grapheme
-clusters or subword units. No model has been trained on a real user corpus yet.
-There is no hosted inference, web scraping, or autonomous code execution.
+The bigram and GRU models are early next-character prediction experiments, not
+production conversational LLMs. They do not yet provide reliable semantic
+understanding, instruction following, factual knowledge or safe dialogue.
+The tokenizer uses Unicode code points, not full grapheme clusters or subwords.
+No model has been trained on a real user corpus yet. No hosted inference,
+unreviewed scraping or autonomous code execution is enabled.
 
 ### Dataset safeguards
 Public accessibility is not permission to train. Each record must identify its
-source and approved rights basis, be marked `si-LK`, meet a human quality
-threshold, and pass privacy review. Any validation error prevents export.
-The model pipeline requires separate train, validation, and test JSONL splits.
+source and approved rights basis, be marked si-LK, meet a human quality threshold,
+and pass privacy review. Training requires non-empty train, validation and test
+JSONL splits. Tiny test datasets validate code only, not language quality.
 
 ### Next stages
 1. Assemble a lawful, human-reviewed Sinhala corpus with provenance.
-2. Evaluate tokenizer alternatives and improve Sinhala segmentation.
-3. Replace the statistical baseline with a small neural language model and
-   compare held-out metrics against this baseline.
-4. Add local inference only after Sinhala quality and safety evaluation.
+2. Improve Sinhala segmentation beyond Unicode code points.
+3. Train larger models only when lawful data and suitable compute are available.
+4. Evaluate generation quality, memorization, bias and safety before inference.
 5. Add sandboxed research/build tools with human approval for external actions.
 
 ### Run
-```bash
-python -m unittest discover -s tests -v
-python main.py validate-corpus path/to/input.jsonl
-python main.py prepare-corpus path/to/input.jsonl --output-dir data/prepared
-python main.py train-model --data-dir data/prepared --output-dir data/model
-```
+    python -m unittest discover -s tests -v
+    pip install -r requirements-ml.txt
+    python -m unittest tests/test_neural_model.py -v
+    python main.py validate-corpus path/to/input.jsonl
+    python main.py prepare-corpus path/to/input.jsonl --output-dir data/prepared
+    python main.py train-model --data-dir data/prepared --output-dir data/model
+    python main.py train-neural --data-dir data/prepared --output-dir data/neural-model
