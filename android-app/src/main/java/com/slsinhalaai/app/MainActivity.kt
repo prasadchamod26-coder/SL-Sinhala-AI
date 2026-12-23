@@ -2,104 +2,230 @@ package com.slsinhalaai.app
 
 import android.app.Activity
 import android.os.Bundle
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
-    private lateinit var chatBox: LinearLayout
+    private val bg = Color.rgb(7, 12, 27)
+    private val panel = Color.rgb(17, 25, 46)
+    private val panel2 = Color.rgb(23, 34, 59)
+    private val cyan = Color.rgb(58, 220, 235)
+    private val purple = Color.rgb(157, 112, 255)
+    private val white = Color.rgb(239, 244, 255)
+    private val muted = Color.rgb(151, 166, 194)
+    private lateinit var root: LinearLayout
+    private lateinit var content: LinearLayout
     private lateinit var input: EditText
+    private lateinit var chatBox: LinearLayout
     private val prefs by lazy { getSharedPreferences("sl_sinhala_ai", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = 0
+        showPage("Dashboard")
+    }
 
-        val root = LinearLayout(this).apply {
+    private fun showPage(page: String) {
+        root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 28, 24, 18)
-            setBackgroundColor(0xFFF5F7FA.toInt())
+            setBackgroundColor(bg)
+            setPadding(dp(18), dp(14), dp(18), dp(8))
         }
-
-        val title = TextView(this).apply {
-            text = "SL Sinhala AI"
-            textSize = 25f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(0xFF14233B.toInt())
-        }
-        root.addView(title)
-
-        val subtitle = TextView(this).apply {
-            text = "අපේම AI පද්ධතියේ පළමු Android අනුවාදය"
-            textSize = 14f
-            setTextColor(0xFF526174.toInt())
-            setPadding(0, 6, 0, 16)
-        }
-        root.addView(subtitle)
-
-        val scroll = ScrollView(this)
-        chatBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        scroll.addView(chatBox)
-        root.addView(scroll, LinearLayout.LayoutParams(
+        root.addView(header())
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(content, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+        root.addView(navigation(page))
+        setContentView(root)
 
+        when (page) {
+            "Chat" -> buildChat()
+            "Research" -> buildInfoPage(
+                "RESEARCH LAB", "පර්යේෂණ හා දැනුම",
+                "අලුත් දැනුම, තාක්ෂණය සහ අවස්ථා සොයා බැලීම සඳහා වෙන් කළ ඉඩ.",
+                listOf("Knowledge Library" to "දැනුම් ගබඩාව — ඉදිරි අදියරේදී", "Opportunity Scanner" to "අවස්ථා විශ්ලේෂණය — ඉදිරි අදියරේදී", "Learning Notes" to "අධ්‍යයන සටහන් — ඉදිරි අදියරේදී")
+            )
+            "Skills" -> buildInfoPage(
+                "CAPABILITY MATRIX", "හැකියාවන් හා මෙවලම්",
+                "AI එකට එක් කිරීමට සැලසුම් කරන කුසලතා. මේවා තවම සක්‍රිය සේවා නොවේ.",
+                listOf("Content Studio" to "ලිවීම සහ අන්තර්ගත නිර්මාණය", "Web & App Builder" to "වෙබ් සහ Android සංවර්ධනය", "Data Analysis" to "දත්ත විශ්ලේෂණය")
+            )
+            "Memory" -> buildInfoPage(
+                "MEMORY CORE", "මතක පද්ධතිය",
+                "දැනට App එකේ Chat History දුරකථනයේම සුරැකේ. දිගුකාලීන AI Memory එක පසුව සම්බන්ධ කරමු.",
+                listOf("Local Chat History" to "දුරකථනයේ සුරැකෙන සංවාද", "Knowledge Memory" to "දැනුම් මතකය — ඉදිරි අදියරේදී", "Privacy" to "දත්ත පාලනය සහ රහස්‍යභාවය")
+            )
+            "Revenue" -> buildInfoPage(
+                "REVENUE ENGINE", "ආදායම් මධ්‍යස්ථානය",
+                "නීත්‍යානුකූල සේවා සහ නිෂ්පාදන හරහා ආදායම් අවස්ථා සැලසුම් කිරීම.",
+                listOf("Opportunity Board" to "ආදායම් අවස්ථා — ඉදිරි අදියරේදී", "Income Tracker" to "ආදායම් වාර්තා — ඉදිරි අදියරේදී", "Reinvestment Plan" to "සංවර්ධනයට නැවත ආයෝජනය")
+            )
+            "Security" -> buildInfoPage(
+                "SAFETY & CONTROL", "ආරක්ෂාව සහ පාලනය",
+                "වැදගත් බාහිර ක්‍රියා සඳහා මිනිස් අනුමැතිය අවශ්‍ය විය යුතුයි.",
+                listOf("Policy Guard" to "නීති හා ආරක්ෂක සීමා", "Approval Gate" to "ගෙවීම් සහ ප්‍රකාශන සඳහා අනුමැතිය", "Activity Log" to "ක්‍රියාකාරකම් වාර්තා — ඉදිරි අදියරේදී")
+            )
+            else -> buildDashboard()
+        }
+    }
+
+    private fun header(): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(16))
+        }
+        val mark = TextView(this).apply {
+            text = "AI"
+            textSize = 17f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(bg)
+            gravity = Gravity.CENTER
+            background = shape(cyan, 14)
+        }
+        box.addView(mark, LinearLayout.LayoutParams(dp(46), dp(46)))
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        labels.addView(label("SL SINHALA AI", 17f, white, true))
+        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1", 9f, muted, true))
+        box.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val status = TextView(this).apply {
+            text = "● SEED"
+            textSize = 10f
+            setTextColor(cyan)
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = shape(panel2, 20)
+        }
+        box.addView(status)
+        return box
+    }
+
+    private fun buildDashboard() {
+        content.addView(label("YOUR AI COMMAND CENTER", 10f, cyan, true))
+        content.addView(label("ආයුබෝවන්! Welcome back.", 23f, white, true), margin(0, 5, 0, 4))
+        content.addView(label("ඔබේ AI පද්ධතියේ වර්තමාන තත්ත්වය", 13f, muted, false), margin(0, 0, 0, 16))
+
+        val hero = card()
+        hero.addView(label("SYSTEM STATUS  /  SEED v0.1", 10f, cyan, true))
+        hero.addView(label("Foundation is ready.", 21f, white, true), margin(0, 9, 0, 4))
+        hero.addView(label("Android interface built • AI model not connected yet", 12f, muted, false))
+        val progress = View(this).apply {
+            background = shape(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(cyan, purple), 8)
+        }
+        hero.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(5)).apply { topMargin = dp(16) })
+        hero.addView(label("NEXT MILESTONE  ·  Connect a real AI model", 10f, muted, true), margin(0, 10, 0, 0))
+        content.addView(hero, margin(0, 0, 0, 14))
+
+        content.addView(label("SYSTEM MODULES", 11f, muted, true), margin(0, 0, 0, 9))
+        val modules = listOf(
+            Triple("01", "AI CHAT", "Chat interface ready", cyan),
+            Triple("02", "RESEARCH", "Planned module", purple),
+            Triple("03", "SKILLS", "Planned module", cyan),
+            Triple("04", "MEMORY", "Local chat history active", purple),
+            Triple("05", "REVENUE", "Planned module", cyan),
+            Triple("06", "SECURITY", "Policy foundation created", purple)
+        )
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (i in modules.indices step 2) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(moduleCard(modules[i]), LinearLayout.LayoutParams(0, dp(104), 1f).apply { rightMargin = dp(6); bottomMargin = dp(8) })
+            row.addView(moduleCard(modules[i + 1]), LinearLayout.LayoutParams(0, dp(104), 1f).apply { leftMargin = dp(6); bottomMargin = dp(8) })
+            grid.addView(row)
+        }
+        content.addView(grid)
+        val note = card()
+        note.addView(label("HONEST STATUS", 10f, purple, true))
+        note.addView(label("දැනට Chat එක Demo පිළිතුරු ලබාදෙයි. සැබෑ AI, online research සහ ආදායම් ක්‍රියාකාරකම් තවම සම්බන්ධ කර නැහැ.", 12f, muted, false), margin(0, 7, 0, 0))
+        content.addView(note, margin(0, 4, 0, 0))
+    }
+
+    private fun moduleCard(item: Triple<String, String, String, Int>): View {
+        val c = card()
+        c.addView(label(item.first, 10f, item.fourth, true))
+        c.addView(label(item.second, 14f, white, true), margin(0, 6, 0, 3))
+        c.addView(label(item.third, 10f, muted, false))
+        return c
+    }
+
+    private fun buildChat() {
+        content.addView(label("CONVERSATION INTERFACE", 10f, cyan, true))
+        content.addView(label("AI Chat  /  සංවාදය", 22f, white, true), margin(0, 5, 0, 12))
+        val scroll = ScrollView(this).apply { isFillViewport = false }
+        chatBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(chatBox)
+        content.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        restoreHistory()
         val composer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(5), dp(5), dp(5))
+            background = shape(panel2, 18)
         }
         input = EditText(this).apply {
-            hint = "ඔබගේ අදහස ලියන්න..."
-            textSize = 16f
+            hint = "Type in Sinhala or English..."
+            textSize = 14f
+            setTextColor(white)
+            setHintTextColor(muted)
             setSingleLine(false)
             minLines = 1
             maxLines = 3
+            background = null
+            setPadding(dp(10), dp(8), dp(8), dp(8))
         }
         composer.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-        val send = Button(this).apply {
-            text = "යවන්න"
+        val send = TextView(this).apply {
+            text = "➤"
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setTextColor(bg)
+            background = shape(cyan, 14)
             setOnClickListener { sendMessage() }
         }
-        composer.addView(send)
-        root.addView(composer)
-        setContentView(root)
-
-        restoreHistory()
+        composer.addView(send, LinearLayout.LayoutParams(dp(46), dp(46)))
+        content.addView(composer, margin(0, 10, 0, 4))
+        content.addView(label("DEMO MODE  ·  AI model not connected", 9f, muted, false), margin(4, 4, 0, 0))
     }
 
     private fun sendMessage() {
         val message = input.text.toString().trim()
         if (message.isEmpty()) return
-
-        addMessage("ඔබ", message)
-        saveMessage("ඔබ", message)
+        addMessage("YOU  /  ඔබ", message, true)
+        saveMessage("YOU  /  ඔබ", message)
         input.setText("")
-
-        val reply = "ඔබගේ අදහස ලැබුණා. මේ Seed අනුවාදයේ සැබෑ AI Model එක තවම සම්බන්ධ කර නැහැ. ඊළඟ සංවර්ධන අදියරේදී ආරක්ෂිත AI සේවා සම්බන්ධ කරනවා."
-        addMessage("SL Sinhala AI", reply)
-        saveMessage("SL Sinhala AI", reply)
+        val reply = "ඔබගේ පණිවිඩය ලැබුණා. / Message received.\n\nමෙම Seed අනුවාදයේ සැබෑ AI model එක තවම සම්බන්ධ කර නැහැ. / A real AI model will be connected in a later stage."
+        addMessage("SL SINHALA AI", reply, false)
+        saveMessage("SL SINHALA AI", reply)
     }
 
-    private fun addMessage(sender: String, message: String) {
-        val bubble = TextView(this).apply {
-            text = "$sender\n$message"
-            textSize = 15f
-            setTextColor(0xFF172337.toInt())
-            setPadding(16, 12, 16, 12)
-            setBackgroundColor(if (sender == "ඔබ") 0xFFE1ECFF.toInt() else 0xFFFFFFFF.toInt())
+    private fun addMessage(sender: String, message: String, mine: Boolean) {
+        val bubble = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = shape(if (mine) Color.rgb(35, 56, 91) else panel, 16)
         }
+        bubble.addView(label(sender, 9f, if (mine) cyan else purple, true))
+        bubble.addView(label(message, 14f, white, false), margin(0, 5, 0, 0))
         val params = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
+            if (mine) (resources.displayMetrics.widthPixels * 0.78f).toInt() else ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
-        params.setMargins(0, 6, 0, 6)
+        params.gravity = if (mine) Gravity.END else Gravity.START
+        params.setMargins(0, dp(5), 0, dp(5))
         chatBox.addView(bubble, params)
     }
 
@@ -112,12 +238,96 @@ class MainActivity : Activity() {
     private fun restoreHistory() {
         val history = prefs.getString("history", "") ?: ""
         if (history.isBlank()) {
-            addMessage("SL Sinhala AI", "ආයුබෝවන්! මම SL Sinhala AI Seed v0.1.\nදැනට මෙය මූලික App අතුරුමුහුණතයි. සැබෑ AI මොළය ඊළඟ අදියරේදී සම්බන්ධ කරනවා.")
+            addMessage("SL SINHALA AI", "ආයුබෝවන්! / Hello!\n\nමම SL Sinhala AI Seed v0.1. අපේ පළමු සංවාද අතුරුමුහුණතට සාදරයෙන් පිළිගනිමු.\n\nThis is the foundation build. The real AI model is not connected yet.", false)
             return
         }
         history.lineSequence().filter { it.contains("|") }.forEach {
             val parts = it.split("|", limit = 2)
-            if (parts.size == 2) addMessage(parts[0], parts[1])
+            if (parts.size == 2) addMessage(parts[0], parts[1], parts[0].startsWith("YOU"))
         }
     }
+
+    private fun buildInfoPage(kicker: String, title: String, description: String, items: List<Pair<String, String>>) {
+        content.addView(label(kicker, 10f, cyan, true))
+        content.addView(label(title, 23f, white, true), margin(0, 5, 0, 5))
+        content.addView(label(description, 13f, muted, false), margin(0, 0, 0, 16))
+        items.forEachIndexed { index, item ->
+            val c = card()
+            c.orientation = LinearLayout.HORIZONTAL
+            c.gravity = Gravity.CENTER_VERTICAL
+            val num = label("%02d".format(index + 1), 12f, cyan, true)
+            c.addView(num, LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.WRAP_CONTENT))
+            val textCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            textCol.addView(label(item.first, 14f, white, true))
+            textCol.addView(label(item.second, 11f, muted, false), margin(0, 4, 0, 0))
+            c.addView(textCol, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            content.addView(c, margin(0, 0, 0, 9))
+        }
+        val foot = card()
+        foot.addView(label("DEVELOPMENT ROADMAP", 10f, purple, true))
+        foot.addView(label("මෙම කොටස UI සැලසුමක් පමණයි. අදාළ backend සහ ක්‍රියාකාරීත්වය අදියරෙන් අදියර සම්බන්ධ කරමු.", 12f, muted, false), margin(0, 7, 0, 0))
+        content.addView(foot, margin(0, 7, 0, 0))
+    }
+
+    private fun navigation(selected: String): View {
+        val scroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        val pages = listOf("Dashboard", "Chat", "Research", "Skills", "Memory", "Revenue", "Security")
+        pages.forEach { page ->
+            val active = page == selected
+            val button = TextView(this).apply {
+                text = when (page) {
+                    "Dashboard" -> "⌂  Home"
+                    "Chat" -> "◉  Chat"
+                    "Research" -> "⌕  Research"
+                    "Skills" -> "✧  Skills"
+                    "Memory" -> "▣  Memory"
+                    "Revenue" -> "$  Revenue"
+                    else -> "◇  Safety"
+                }
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setTextColor(if (active) bg else muted)
+                setPadding(dp(13), dp(11), dp(13), dp(11))
+                background = shape(if (active) cyan else panel, 16)
+                setOnClickListener { showPage(page) }
+            }
+            bar.addView(button, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)).apply { rightMargin = dp(7) })
+        }
+        scroll.addView(bar)
+        return scroll
+    }
+
+    private fun card(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(14), dp(13), dp(14), dp(13))
+        background = shape(panel, 18)
+    }
+
+    private fun label(text: String, size: Float, color: Int, bold: Boolean): TextView =
+        TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+        }
+
+    private fun shape(color: Int, radius: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+
+    private fun shape(orientation: GradientDrawable.Orientation, colors: IntArray, radius: Int): GradientDrawable =
+        GradientDrawable(orientation, colors).apply { cornerRadius = dp(radius).toFloat() }
+
+    private fun margin(left: Int, top: Int, right: Int, bottom: Int) =
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(dp(left), dp(top), dp(right), dp(bottom))
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
