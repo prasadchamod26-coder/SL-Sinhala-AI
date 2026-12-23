@@ -92,7 +92,8 @@ def draft_mutable_default_repair(source: str, line: int) -> dict[str, Any]:
     if any(byte not in (9, 32) for byte in indent):
         raise ValueError("Unsupported indentation before the function body.")
     name = argument.arg
-    block = indent + f"if {name} is None:".encode("utf-8") + newline
+    # The original indentation is already present before the insertion offset.
+    block = f"if {name} is None:".encode("utf-8") + newline
     block += indent + b"    " + name.encode("utf-8") + b" = " + expression.encode("utf-8") + newline
 
     edits = [
