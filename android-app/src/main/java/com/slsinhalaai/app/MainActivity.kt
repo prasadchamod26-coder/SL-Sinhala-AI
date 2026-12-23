@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var chatBox: LinearLayout
     private val prefs by lazy { getSharedPreferences("sl_sinhala_ai", MODE_PRIVATE) }
     private val learningCore by lazy { LearningCore(this) }
+    private val coreBrain by lazy { CoreBrain(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -201,6 +202,7 @@ class MainActivity : Activity() {
 
         when (page) {
             "Chat" -> buildChat()
+            "Core" -> buildCoreBrainPage()
             "Research" -> buildInfoPage(
                 "RESEARCH LAB", "පර්යේෂණ හා දැනුම",
                 "අලුත් දැනුම, තාක්ෂණය සහ අවස්ථා සොයා බැලීම සඳහා වෙන් කළ ඉඩ.",
@@ -251,7 +253,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         labels.addView(label("SL SINHALA AI", 17f, white, true))
-        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1.4", 9f, muted, true))
+        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.2.0", 9f, muted, true))
         box.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val status = TextView(this).apply {
             text = "● SEED"
@@ -310,6 +312,74 @@ class MainActivity : Activity() {
         c.addView(label(item.title, 14f, white, true), margin(0, 6, 0, 3))
         c.addView(label(item.description, 10f, muted, false))
         return c
+    }
+
+    private fun buildCoreBrainPage() {
+        content.addView(label("AUTONOMOUS FOUNDATION  /  v0.2.0", 10f, cyan, true))
+        content.addView(label("Core Brain", 23f, white, true), margin(0, 5, 0, 5))
+        content.addView(label("ප්‍රධාන ඉලක්කය තේරුම්ගෙන, කාර්යයන් සැලසුම් කර, ප්‍රගතිය සුරකින මූලික පද්ධතිය.", 13f, muted, false), margin(0, 0, 0, 14))
+
+        val mission = card()
+        mission.addView(label("PERMANENT MISSION", 10f, cyan, true))
+        mission.addView(label("Build a sustainable, human-owned business powered by an increasingly capable AI system.", 15f, white, true), margin(0, 7, 0, 7))
+        mission.addView(label("10-year net-worth target: $1,000,000 USD", 14f, cyan, true))
+        mission.addView(label("First verified revenue target: within 12 months", 12f, muted, false), margin(0, 4, 0, 0))
+        mission.addView(label("Ownership: Human-owned legal business", 12f, muted, false), margin(0, 4, 0, 0))
+        content.addView(mission, margin(0, 0, 0, 12))
+
+        val progress = card()
+        progress.addView(label("PLAN PROGRESS", 10f, purple, true))
+        progress.addView(label("${coreBrain.completedCount()} / ${coreBrain.totalTaskCount()} tasks completed  •  ${coreBrain.progressPercent()}%", 17f, white, true), margin(0, 6, 0, 4))
+        progress.addView(label("මෙය සැලසුම් කාර්යයන්හි හිමිකරු විසින් තහවුරු කළ තත්ත්වයයි; AI හැකියාවන් හෝ ආදායම පිළිබඳ මිනුමක් නොවේ.", 11f, muted, false))
+        content.addView(progress, margin(0, 0, 0, 12))
+
+        val next = coreBrain.nextTask()
+        val nextCard = card()
+        nextCard.addView(label("NEXT PLANNED ACTION", 10f, cyan, true))
+        if (next != null) {
+            nextCard.addView(label(next.title, 16f, white, true), margin(0, 6, 0, 4))
+            nextCard.addView(label(next.description, 12f, muted, false))
+        } else {
+            nextCard.addView(label("සියලු සැලසුම් කාර්යයන් සම්පූර්ණ ලෙස සලකුණු කර ඇත.", 13f, white, true), margin(0, 6, 0, 0))
+        }
+        content.addView(nextCard, margin(0, 0, 0, 12))
+
+        content.addView(label("MISSION TASKS", 10f, muted, true), margin(0, 0, 0, 8))
+        coreBrain.tasks().forEach { task ->
+            val c = card()
+            c.addView(label("${task.phase}  /  PRIORITY ${task.priority}", 9f, purple, true))
+            c.addView(label(task.title, 15f, white, true), margin(0, 5, 0, 4))
+            c.addView(label(task.description, 12f, muted, false))
+            c.addView(label("සාර්ථකත්ව නිර්ණායකය: ${task.successCriteria}", 11f, muted, false), margin(0, 6, 0, 4))
+            val statusColor = when (task.status) {
+                "completed" -> cyan
+                "in_progress" -> Color.rgb(255, 197, 91)
+                else -> muted
+            }
+            c.addView(label("තත්ත්වය: ${coreBrain.statusLabel(task.status)}", 11f, statusColor, true), margin(0, 2, 0, 6))
+            if (task.ownerApprovalRequired) {
+                c.addView(label("බාහිර ක්‍රියාත්මක කිරීමකට පෙර හිමිකරුගේ අනුමැතිය අවශ්‍යයි.", 10f, purple, false), margin(0, 0, 0, 6))
+            }
+            if (task.status != "completed") {
+                val actionButton = Button(this).apply {
+                    text = if (task.status == "in_progress") "Mark complete (owner confirmed)" else "Start task"
+                    isAllCaps = false
+                    setTextColor(Color.WHITE)
+                    setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(38, 104, 128)))
+                    setOnClickListener {
+                        val newStatus = if (task.status == "in_progress") "completed" else "in_progress"
+                        if (coreBrain.updateTaskStatus(task.id, newStatus)) showPage("Core")
+                    }
+                }
+                c.addView(actionButton)
+            }
+            content.addView(c, margin(0, 0, 0, 8))
+        }
+
+        val boundary = card()
+        boundary.addView(label("HONEST CAPABILITY BOUNDARY", 10f, purple, true))
+        boundary.addView(label("මෙම v0.2.0 අදියරේදී Core Brain එක mission contract, local task plan, persistent task status සහ deterministic next-task selection ක්‍රියාත්මක කරයි. තවම තමන්ම Internet පර්යේෂණ කිරීම, code වෙනස් කිරීම, model training හෝ මුදල් උපයාගැනීම සිදු නොකරයි. ඒවාට Research, Tool, Sandbox සහ Approval modules පසුව සම්බන්ධ කරමු.", 12f, muted, false), margin(0, 7, 0, 0))
+        content.addView(boundary, margin(0, 4, 0, 12))
     }
 
     private fun buildEvolutionPage() {
@@ -618,13 +688,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, dp(4))
         }
-        val pages = listOf("Dashboard", "Chat", "Evolution", "Research", "Skills", "Memory", "Revenue", "Security")
+        val pages = listOf("Dashboard", "Chat", "Core", "Evolution", "Research", "Skills", "Memory", "Revenue", "Security")
         pages.forEach { page ->
             val active = page == selected
             val button = TextView(this).apply {
                 text = when (page) {
                     "Dashboard" -> "⌂  Home"
                     "Chat" -> "◉  Chat"
+                    "Core" -> "◈  Core Brain"
                     "Evolution" -> "↗  Evolution"
                     "Research" -> "⌕  Research"
                     "Skills" -> "✧  Skills"
