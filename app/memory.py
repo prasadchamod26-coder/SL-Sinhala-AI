@@ -1,49 +1,149 @@
-"""Small local SQLite memory store."""
+"""Persistent, structured memory for the independent SL Sinhala AI core.
 
+Only local SQLite is used. No hosted model or external inference is called.
+"""
+import json
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
 
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
 class Memory:
     def __init__(self, database_path: Path):
-        self.database_path = database_path
+        self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
     def _connect(self):
-        return sqlite3.connect(self.database_path)
+        connection = sqlite3.connect(self.database_path)
+        connection.row_factory = sqlite3.Row
+        return connection
 
     def _initialize(self):
-        with self._connect() as connection:
-            connection.execute(
-                """
+        with self._connect() as db:
+            db.executescript("""
                 CREATE TABLE IF NOT EXISTS memories (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     category TEXT NOT NULL,
                     content TEXT NOT NULL,
                     created_at TEXT NOT NULL
-                )
-                """
-            )
+                );
+                CREATE TABLE IF NOT EXISTS goals (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    title TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'active',
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS tasks (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    goal_id INTEGER,
+                    title TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    phase TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    priority INTEGER NOT NULL DEFAULT 3,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    FOREIGN KEY(goal_id) REFERENCES goals(id)
+                );
+                CREATE TABLE IF NOT EXISTS decisions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    decision TEXT NOT NULL,
+                    rationale TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS approvals (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    action TEXT NOT NULL,
+                    details TEXT NOT NULL,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    created_at TEXT NOT NULL,
+                    resolved_at TEXT
+                );
+            """)
 
     def remember(self, category: str, content: str):
-        timestamp = datetime.now(timezone.utc).isoformat()
-        with self._connect() as connection:
-            connection.execute(
-                "INSERT INTO memories (category, content, created_at) VALUES (?, ?, ?)",
-                (category, content, timestamp),
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO memories(category,content,created_at) VALUES(?,?,?)",
+                (category.strip() or "note", content.strip(), utc_now()),
             )
 
     def recent(self, limit: int = 20):
-        safe_limit = max(1, min(int(limit), 100))
-        with self._connect() as connection:
-            rows = connection.execute(
-                "SELECT category, content, created_at FROM memories "
-                "ORDER BY id DESC LIMIT ?",
-                (safe_limit,),
+        limit = max(1, min(int(limit), 100))
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT category,content,created_at FROM memories ORDER BY id DESC LIMIT ?",
+                (limit,),
             ).fetchall()
-        return [
-            {"category": row[0], "content": row[1], "created_at": row[2]}
-            for row in rows
-        ]
+        return [dict(row) for row in rows]
+
+    def create_goal(self, title: str, description: str):
+        now = utc_now()
+        with self._connect() as db:
+            cursor = db.execute(
+                "INSERT INTO goals(title,description,created_at,updated_at) VALUES(?,?,?,?)",
+                (title.strip(), description.strip(), now, now),
+            )
+            return cursor.lastrowid
+
+    def add_tasks(self, goal_id: int, tasks):
+        now = utc_now()
+        with self._connect() as db:
+            for task in tasks:
+                db.execute(
+                    """INSERT INTO tasks(goal_id,title,description,phase,priority,created_at,updated_at)
+                       VALUES(?,?,?,?,?,?,?)""",
+                    (goal_id, task["title"], task["description"], task["phase"],
+                     int(task.get("priority", 3)), now, now),
+                )
+
+    def goals(self):
+        with self._connect() as db:
+            return [dict(r) for r in db.execute(
+                "SELECT * FROM goals ORDER BY id DESC"
+            ).fetchall()]
+
+    def tasks(self, goal_id=None):
+        query = "SELECT * FROM tasks"
+        params = ()
+        if goal_id is not None:
+            query += " WHERE goal_id=?"
+            params = (goal_id,)
+        query += " ORDER BY status='done', priority, id"
+        with self._connect() as db:
+            return [dict(r) for r in db.execute(query, params).fetchall()]
+
+    def record_decision(self, decision: str, rationale: str):
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO decisions(decision,rationale,created_at) VALUES(?,?,?)",
+                (decision, rationale, utc_now()),
+            )
+
+    def decisions(self, limit=20):
+        limit = max(1, min(int(limit), 100))
+        with self._connect() as db:
+            return [dict(r) for r in db.execute(
+                "SELECT * FROM decisions ORDER BY id DESC LIMIT ?", (limit,)
+            ).fetchall()]
+
+    def request_approval(self, action: str, details):
+        with self._connect() as db:
+            cursor = db.execute(
+                "INSERT INTO approvals(action,details,created_at) VALUES(?,?,?)",
+                (action, json.dumps(details, ensure_ascii=False), utc_now()),
+            )
+            return cursor.lastrowid
+
+    def pending_approvals(self):
+        with self._connect() as db:
+            return [dict(r) for r in db.execute(
+                "SELECT * FROM approvals WHERE status='pending' ORDER BY id"
+            ).fetchall()]
