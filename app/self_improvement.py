@@ -1,25 +1,84 @@
-"""Self-improvement proposals only; no self-modifying execution."""
+"""Human-reviewed code improvement proposals; never edits or executes source."""
+from __future__ import annotations
+
+from typing import Any
+
+ALLOWED_TARGET_PREFIXES = ("app/", "config/", "tests/")
+ALLOWED_ROOT_FILES = {"main.py"}
+
+
+def _safe_target(target: str) -> bool:
+    normalized = target.replace("\\", "/").strip()
+    if normalized.startswith("/") or ".." in normalized.split("/"):
+        return False
+    return normalized in ALLOWED_ROOT_FILES or normalized.startswith(ALLOWED_TARGET_PREFIXES)
 
 
 def review_capabilities():
     """Return a small, human-reviewable improvement backlog."""
     return [
         {
-            "title": "Connect a language model",
-            "reason": "The seed currently has no reasoning model connection.",
+            "title": "Inspect project source code",
+            "reason": "Static AST inventory can identify code structure and syntax errors.",
+            "risk": "low",
+            "needs_human_approval": False,
+        },
+        {
+            "title": "Create reviewable code-change proposals",
+            "reason": "Detected issues can be recorded for human review without changing files.",
+            "risk": "low",
+            "needs_human_approval": True,
+        },
+        {
+            "title": "Add isolated testing before code changes",
+            "reason": "Proposed changes must pass tests before a human considers applying them.",
             "risk": "medium",
             "needs_human_approval": True,
         },
-        {
-            "title": "Add automated tests",
-            "reason": "Tests are needed before adding tools or changing code.",
-            "risk": "low",
-            "needs_human_approval": True,
-        },
-        {
-            "title": "Add a customer-value experiment",
-            "reason": "Revenue should come from a useful service validated with real users.",
-            "risk": "low",
-            "needs_human_approval": True,
-        },
     ]
+
+
+def build_improvement_proposals(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """Convert static inspection findings into cautious, non-executable proposals."""
+    proposals = []
+    for item in report.get("files", []):
+        if item.get("status") == "syntax_error":
+            error = item.get("error", {})
+            proposals.append({
+                "title": f"Review syntax error in {item['path']}",
+                "target": item["path"],
+                "reason": (
+                    f"Static parser reported: {error.get('message', 'syntax error')} "
+                    f"at line {error.get('line', 'unknown')}."
+                ),
+                "suggested_action": "Ask a developer to inspect and correct the reported syntax error.",
+                "risk": "medium",
+                "requires_human_approval": True,
+                "source": "static_ast_inspection",
+            })
+        elif item.get("status") == "read_error":
+            proposals.append({
+                "title": f"Review unreadable source file {item['path']}",
+                "target": item["path"],
+                "reason": item.get("error", {}).get("message", "Source file could not be read."),
+                "suggested_action": "Check the file encoding and permissions manually.",
+                "risk": "low",
+                "requires_human_approval": True,
+                "source": "static_ast_inspection",
+            })
+    return proposals
+
+
+def save_improvement_proposals(memory, proposals: list[dict[str, Any]]) -> list[int]:
+    """Store proposals in the existing approval queue; never apply a patch."""
+    approval_ids = []
+    for proposal in proposals:
+        target = str(proposal.get("target", ""))
+        if not _safe_target(target):
+            raise ValueError(f"Target is outside the code-inspection allowlist: {target}")
+        if proposal.get("requires_human_approval") is not True:
+            raise ValueError("Every code-change proposal must require human approval.")
+        approval_ids.append(
+            memory.request_approval("review_code_improvement", proposal)
+        )
+    return approval_ids

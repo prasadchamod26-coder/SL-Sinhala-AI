@@ -7,6 +7,7 @@ from app.memory import Memory
 from app.tokenizer import SinhalaTokenizer
 from app.language_model import BigramLanguageModel, train_and_evaluate
 from app.code_inspector import inspect_project
+from app.self_improvement import build_improvement_proposals, save_improvement_proposals
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -46,6 +47,9 @@ def main():
     inspect=sub.add_parser("inspect-code",help="Read-only static inventory of project Python code")
     inspect.add_argument("--root",default=".")
     inspect.add_argument("--output",default=None,help="Optional JSON report output path")
+    review=sub.add_parser("review-code",help="Inspect code and queue human-reviewed improvement proposals")
+    review.add_argument("--root",default=".")
+    review.add_argument("--output",default=None,help="Optional JSON proposal report output path")
     args=parser.parse_args()
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
@@ -85,6 +89,28 @@ def main():
             output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         raise SystemExit(0 if report["status"]=="passed" else 1)
+    if args.command=="review-code":
+        report=inspect_project(args.root)
+        proposals=build_improvement_proposals(report)
+        memory=Memory(DATABASE_PATH)
+        approval_ids=save_improvement_proposals(memory,proposals)
+        result={
+            "status":"completed",
+            "inspection_status":report["status"],
+            "files_scanned":report["files_scanned"],
+            "proposal_count":len(proposals),
+            "approval_ids":approval_ids,
+            "proposals":proposals,
+            "source_files_modified":False,
+            "generated_code_executed":False,
+        }
+        rendered=json.dumps(result,ensure_ascii=False,indent=2)
+        if args.output:
+            output_path=Path(args.output)
+            output_path.parent.mkdir(parents=True,exist_ok=True)
+            output_path.write_text(rendered+"\n",encoding="utf-8")
+        print(rendered)
+        return
     run_chat()
 
 if __name__=="__main__": main()
