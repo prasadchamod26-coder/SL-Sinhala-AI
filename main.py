@@ -14,6 +14,7 @@ from app.patch_review import validate_candidate_changes, save_candidate_for_appr
 from app.patch_generator import build_candidate_bundle, save_candidate_bundle
 from app.code_drafter import draft_mutable_default_repair
 from app.repair_pipeline import build_repair_draft_report, queue_repair_draft_bundles
+from app.web_research import research_sources
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -28,6 +29,10 @@ def run_chat():
 def main():
     parser=argparse.ArgumentParser(description="SL Sinhala AI independent core")
     sub=parser.add_subparsers(dest="command")
+    research=sub.add_parser("research-web",help="Fetch explicitly allowlisted public pages for provenance review only")
+    research.add_argument("input",help="JSONL source manifest with rights and privacy declarations")
+    research.add_argument("--output-dir",default="data/web-research")
+    research.add_argument("--allow-host",action="append",required=True,help="Exact HTTPS hostname allowed; repeat for each host")
     check=sub.add_parser("validate-corpus"); check.add_argument("input")
     prep=sub.add_parser("prepare-corpus"); prep.add_argument("input"); prep.add_argument("--output-dir",default="data/prepared")
     build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1)
@@ -80,6 +85,10 @@ def main():
     patch=sub.add_parser("validate-candidate",help="Statically validate candidate Python files and queue for human approval")
     patch.add_argument("input",help="JSON file containing a files object with path-to-source entries")
     args=parser.parse_args()
+    if args.command=="research-web":
+        result=research_sources(args.input,args.output_dir,args.allow_host)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="completed" else 1)
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
         result["errors"]=parse_errors+result["errors"]; result["status"]="passed" if not result["errors"] else "rejected"

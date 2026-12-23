@@ -8,7 +8,7 @@ Build an independent, human-owned Sinhala AI that progressively develops Sinhala
 The initial goal seed now explicitly records this 12-month revenue objective. Existing SQLite databases receive newly introduced mission goals idempotently: existing user goals are preserved and seeded goals are not duplicated.
 
 ## Implemented
-- SQLite persistent memory, goals, tasks, decisions and approval queue.
+- SQLite persistent memory, goals, tasks, decisions and approval queue.\n- Bounded public-page research intake: explicit HTTPS host allowlist, DNS private-address blocking, robots.txt checks, no redirects or link crawling, size/type limits, and provenance/hash records. Web extracts remain untrusted and are never automatically admitted to training.
 - Local deterministic goal decomposition and fail-closed policy.
 - Sinhala corpus intake and validation pipeline with provenance and privacy gates.
 - Unicode-codepoint tokenizer baseline, character-bigram model and optional GRU next-character experiment.
