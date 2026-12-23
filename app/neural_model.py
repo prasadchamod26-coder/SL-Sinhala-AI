@@ -65,3 +65,54 @@ def train_neural_model(data_dir,output_dir,epochs=3,batch_size=16,sequence_lengt
     metrics={"model_type":"character_gru","training_records":len(train),"validation_records":len(validation),"test_records":len(test),"training_examples":len(train_rows),"vocabulary_size":len(tokenizer.tokens),"epochs":epochs,"batch_size":batch_size,"learning_rate":learning_rate,"seed":seed,"history":history,"test":test_metrics,"warning":"Small GRU research baseline; not a production conversational LLM."}
     (output_dir/"neural_metrics.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return metrics
+
+def generate_text(model_dir, prompt, max_new_tokens=80, temperature=0.8, top_k=20, seed=42):
+    """Load a saved GRU checkpoint and generate a continuation locally."""
+    try:
+        import torch
+        from torch import nn
+    except ImportError as exc:
+        raise RuntimeError("Install requirements-ml.txt to use neural generation.") from exc
+    if max_new_tokens < 1 or top_k < 1 or temperature < 0:
+        raise ValueError("max_new_tokens/top_k must be positive and temperature non-negative")
+    model_dir = Path(model_dir)
+    tokenizer = SinhalaTokenizer.load(model_dir / "vocab.json")
+    checkpoint = torch.load(model_dir / "neural_model.pt", map_location="cpu", weights_only=True)
+    config = checkpoint["config"]
+    if config.get("model_type") != "character_gru" or config.get("vocabulary_size") != len(tokenizer.tokens):
+        raise ValueError("checkpoint and tokenizer are incompatible")
+    class GRU(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.emb = nn.Embedding(len(tokenizer.tokens), config["embedding_dim"], padding_idx=tokenizer.pad_id)
+            self.gru = nn.GRU(config["embedding_dim"], config["hidden_size"], batch_first=True)
+            self.head = nn.Linear(config["hidden_size"], len(tokenizer.tokens))
+        def forward(self, ids):
+            hidden, _ = self.gru(self.emb(ids))
+            return self.head(hidden)
+    model = GRU()
+    model.load_state_dict(checkpoint["state_dict"])
+    model.eval()
+    ids = [tokenizer.bos_id] + tokenizer.encode(prompt, add_special_tokens=False)
+    generated = []
+    generator = torch.Generator(device="cpu").manual_seed(seed)
+    with torch.no_grad():
+        for _ in range(max_new_tokens):
+            context = ids[-config["sequence_length"]:]
+            logits = model(torch.tensor([context], dtype=torch.long))[0, -1].clone()
+            logits[tokenizer.pad_id] = -torch.inf
+            logits[tokenizer.bos_id] = -torch.inf
+            if temperature == 0:
+                next_id = int(torch.argmax(logits).item())
+            else:
+                logits = logits / temperature
+                k = min(top_k, logits.numel())
+                values, indices = torch.topk(logits, k)
+                probs = torch.softmax(values, dim=-1)
+                selected = int(torch.multinomial(probs, 1, generator=generator).item())
+                next_id = int(indices[selected].item())
+            if next_id == tokenizer.eos_id:
+                break
+            ids.append(next_id)
+            generated.append(next_id)
+    return prompt + tokenizer.decode(generated)

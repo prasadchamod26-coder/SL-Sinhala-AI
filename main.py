@@ -35,6 +35,13 @@ def main():
     neural.add_argument("--hidden-size",type=int,default=64)
     neural.add_argument("--learning-rate",type=float,default=0.003)
     neural.add_argument("--seed",type=int,default=42)
+    generate=sub.add_parser("generate-neural")
+    generate.add_argument("--model-dir",default="data/neural-model")
+    generate.add_argument("--prompt",required=True)
+    generate.add_argument("--max-new-tokens",type=int,default=80)
+    generate.add_argument("--temperature",type=float,default=0.8)
+    generate.add_argument("--top-k",type=int,default=20)
+    generate.add_argument("--seed",type=int,default=42)
     args=parser.parse_args()
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
@@ -60,6 +67,10 @@ def main():
         from app.neural_model import train_neural_model
         metrics=train_neural_model(args.data_dir,args.output_dir,args.epochs,args.batch_size,args.sequence_length,args.embedding_dim,args.hidden_size,args.learning_rate,args.seed)
         print(json.dumps(metrics,ensure_ascii=False,indent=2))
+        return
+    if args.command=="generate-neural":
+        from app.neural_model import generate_text
+        print(generate_text(args.model_dir,args.prompt,args.max_new_tokens,args.temperature,args.top_k,args.seed))
         return
     run_chat()
 
