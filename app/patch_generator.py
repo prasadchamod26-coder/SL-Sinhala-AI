@@ -65,8 +65,58 @@ def build_candidate_bundle(
     }
 
 
-def save_candidate_bundle(memory, bundle: dict[str, Any]) -> int:
-    """Store a validated review bundle in the existing approval queue."""
+def verify_candidate_bundle_integrity(
+    bundle: dict[str, Any], project_root: str | Path = "."
+) -> dict[str, Any]:
+    """Verify candidate hashes and that every base file is still unchanged."""
+    if not isinstance(bundle, dict) or bundle.get("status") != "ready_for_human_review":
+        raise ValueError("Only ready candidate bundles can be verified.")
+    files = bundle.get("files")
+    if not isinstance(files, list) or not files:
+        raise ValueError("Candidate bundle must contain file records.")
+    root = Path(project_root).resolve()
+    results = []
+    for item in files:
+        if not isinstance(item, dict):
+            raise ValueError("Malformed candidate bundle file record.")
+        relative = item.get("path")
+        if not isinstance(relative, str) or not relative or "\\" in relative:
+            raise ValueError("Candidate bundle contains an unsafe path.")
+        target = (root / relative).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError as exc:
+            raise ValueError("Candidate bundle target escapes project root.") from exc
+        if target.is_symlink() or not target.is_file():
+            raise ValueError("Candidate bundle target is not a regular file.")
+        current = target.read_text(encoding="utf-8")
+        candidate = item.get("candidate_source")
+        if not isinstance(candidate, str):
+            raise ValueError("Candidate source is missing from bundle.")
+        base_matches = _sha256(current) == item.get("base_sha256")
+        candidate_matches = _sha256(candidate) == item.get("candidate_sha256")
+        results.append({
+            "path": relative,
+            "base_hash_matches": base_matches,
+            "candidate_hash_matches": candidate_matches,
+        })
+    passed = all(
+        item["base_hash_matches"] and item["candidate_hash_matches"]
+        for item in results
+    )
+    return {
+        "status": "passed" if passed else "rejected",
+        "files_checked": len(results),
+        "results": results,
+        "candidate_applied": False,
+        "candidate_executed": False,
+    }
+
+
+def save_candidate_bundle(
+    memory, bundle: dict[str, Any], project_root: str | Path = "."
+) -> int:
+    """Store a validated, current-base review bundle in the approval queue."""
     safety = bundle.get("safety", {})
     if bundle.get("status") != "ready_for_human_review":
         raise ValueError("Only ready candidate bundles can be queued.")
@@ -74,6 +124,9 @@ def save_candidate_bundle(memory, bundle: dict[str, Any]) -> int:
         raise ValueError("Candidate safety flags are invalid.")
     if safety.get("human_approval_required") is not True:
         raise ValueError("Human approval is mandatory.")
+    integrity = verify_candidate_bundle_integrity(bundle, project_root)
+    if integrity["status"] != "passed":
+        raise ValueError("Candidate bundle is stale or its contents have changed; rebuild it before queueing.")
     return memory.request_approval("review_candidate_bundle", {
         "title": "Review candidate patch bundle",
         "bundle": bundle,

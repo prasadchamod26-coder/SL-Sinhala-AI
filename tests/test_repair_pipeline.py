@@ -51,7 +51,7 @@ class RepairPipelineTests(unittest.TestCase):
             report = build_repair_draft_report(root)
             memory = Memory(root / "core.db")
 
-            ids = queue_repair_draft_bundles(memory, report)
+            ids = queue_repair_draft_bundles(memory, report, root)
 
             self.assertEqual(len(ids), 1)
             pending = memory.pending_approvals()

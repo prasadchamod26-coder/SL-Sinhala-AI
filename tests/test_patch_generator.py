@@ -2,7 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.patch_generator import build_candidate_bundle, save_candidate_bundle
+from app.patch_generator import (
+    build_candidate_bundle, save_candidate_bundle, verify_candidate_bundle_integrity,
+)
 
 
 class CandidateBundleTests(unittest.TestCase):
@@ -33,6 +35,26 @@ class CandidateBundleTests(unittest.TestCase):
         self.assertEqual(bundle["creation_mode"], "human_supplied_candidate_packaged_by_local_tool")
         self.assertTrue(bundle["safety"]["human_approval_required"])
 
+    def test_integrity_check_rejects_stale_base_before_queueing(self):
+        bundle = build_candidate_bundle({"app/sample.py": "value = 5\\n"}, self.root)
+        (self.root / "app" / "sample.py").write_text("value = 99\\n", encoding="utf-8")
+        report = verify_candidate_bundle_integrity(bundle, self.root)
+        self.assertEqual(report["status"], "rejected")
+        self.assertFalse(report["results"][0]["base_hash_matches"])
+
+        class MemoryStub:
+            def request_approval(self, action, details):
+                raise AssertionError("Stale bundle must never enter approval queue.")
+        with self.assertRaisesRegex(ValueError, "stale"):
+            save_candidate_bundle(MemoryStub(), bundle, self.root)
+
+    def test_integrity_check_detects_tampered_candidate_snapshot(self):
+        bundle = build_candidate_bundle({"app/sample.py": "value = 6\\n"}, self.root)
+        bundle["files"][0]["candidate_source"] = "value = 7\\n"
+        report = verify_candidate_bundle_integrity(bundle, self.root)
+        self.assertEqual(report["status"], "rejected")
+        self.assertFalse(report["results"][0]["candidate_hash_matches"])
+
     def test_queue_requires_human_review(self):
         class MemoryStub:
             def __init__(self):
@@ -42,7 +64,7 @@ class CandidateBundleTests(unittest.TestCase):
                 return 17
         memory = MemoryStub()
         bundle = build_candidate_bundle({"app/sample.py": "value = 4\n"}, self.root)
-        self.assertEqual(save_candidate_bundle(memory, bundle), 17)
+        self.assertEqual(save_candidate_bundle(memory, bundle, self.root), 17)
         self.assertEqual(memory.calls[0][0], "review_candidate_bundle")
         self.assertFalse(memory.calls[0][1]["apply_automatically"])
 

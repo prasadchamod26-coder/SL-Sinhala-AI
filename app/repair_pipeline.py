@@ -90,7 +90,9 @@ def build_repair_draft_report(project_root: str | Path = ".") -> dict[str, Any]:
     }
 
 
-def queue_repair_draft_bundles(memory, report: dict[str, Any]) -> list[int]:
+def queue_repair_draft_bundles(
+    memory, report: dict[str, Any], project_root: str | Path = "."
+) -> list[int]:
     """Queue generated bundles for explicit human review; never apply them."""
     if report.get("project_files_modified") is not False:
         raise ValueError("Repair pipeline must not modify project files.")
@@ -98,4 +100,4 @@ def queue_repair_draft_bundles(memory, report: dict[str, Any]) -> list[int]:
         raise ValueError("Repair pipeline must not execute candidate code.")
     if report.get("candidate_applied") is not False or report.get("human_approval_required") is not True:
         raise ValueError("Repair pipeline safety requirements are invalid.")
-    return [save_candidate_bundle(memory, bundle) for bundle in report.get("bundles", [])]
+    return [save_candidate_bundle(memory, bundle, project_root) for bundle in report.get("bundles", [])]

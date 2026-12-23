@@ -150,7 +150,7 @@ def main():
         return
     if args.command=="build-repair-drafts":
         report=build_repair_draft_report(args.root)
-        approval_ids=queue_repair_draft_bundles(Memory(DATABASE_PATH),report) if args.queue else []
+        approval_ids=queue_repair_draft_bundles(Memory(DATABASE_PATH),report,args.root) if args.queue else []
         report["approval_ids"]=approval_ids
         report["bundles_queued"]=bool(args.queue)
         rendered=json.dumps(report,ensure_ascii=False,indent=2)
@@ -181,7 +181,7 @@ def main():
         payload=json.loads(Path(args.input).read_text(encoding="utf-8"))
         changes=payload.get("files") if isinstance(payload,dict) else None
         bundle=build_candidate_bundle(changes,args.root)
-        approval_id=save_candidate_bundle(Memory(DATABASE_PATH),bundle) if args.queue else None
+        approval_id=save_candidate_bundle(Memory(DATABASE_PATH),bundle,args.root) if args.queue else None
         bundle["approval_id"]=approval_id
         rendered=json.dumps(bundle,ensure_ascii=False,indent=2)
         output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
