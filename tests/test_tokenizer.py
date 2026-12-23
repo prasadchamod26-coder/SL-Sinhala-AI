@@ -37,7 +37,7 @@ class SinhalaTokenizerTests(unittest.TestCase):
         text = "සිංහල භාෂාව"
         clusters = split_graphemes(text)
         self.assertEqual("".join(clusters), text)
-        self.assertIn("සි", clusters)
+        self.assertTrue(any(cluster.startswith("සි") and "ං" in cluster for cluster in clusters))
         self.assertIn("ං", "".join(clusters))
         tok = SinhalaTokenizer.train([text])
         self.assertEqual(tok.tokenizer_type, "unicode_grapheme")
