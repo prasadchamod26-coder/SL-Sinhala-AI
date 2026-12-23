@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 ALLOWED_LICENSES={"public_domain","cc0","cc-by","cc-by-sa","owned","permission_granted"}
-REQUIRED={"id","text","source","license","language","quality_score","privacy_review"}
+REQUIRED={"id","text","source","license","language","quality_score","privacy_review","rights_verified","rights_evidence","privacy_notes"}
 SINHALA=re.compile(r"[\u0D80-\u0DFF]")
 SPACE=re.compile(r"\s+")
 
@@ -27,6 +27,9 @@ def record_errors(row,n):
     score=row["quality_score"]
     if isinstance(score,bool) or not isinstance(score,(int,float)) or not 0.7<=score<=1: errors.append(f"{p}: quality_score must be a number from 0.7 to 1")
     if row["privacy_review"] is not True: errors.append(f"{p}: privacy_review must be true")
+    if row["rights_verified"] is not True: errors.append(f"{p}: rights_verified must be true")
+    if not isinstance(row["rights_evidence"],str) or not row["rights_evidence"].strip(): errors.append(f"{p}: rights_evidence must be a non-empty auditable reference")
+    if not isinstance(row["privacy_notes"],str) or not row["privacy_notes"].strip(): errors.append(f"{p}: privacy_notes must be a non-empty review rationale")
     return errors
 
 def load_jsonl(path):

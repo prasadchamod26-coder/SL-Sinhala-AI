@@ -15,6 +15,7 @@ from app.patch_generator import build_candidate_bundle, save_candidate_bundle
 from app.code_drafter import draft_mutable_default_repair
 from app.repair_pipeline import build_repair_draft_report, queue_repair_draft_bundles
 from app.web_research import research_sources
+from app.research_corpus import import_reviewed_research
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -33,6 +34,9 @@ def main():
     research.add_argument("input",help="JSONL source manifest with rights and privacy declarations")
     research.add_argument("--output-dir",default="data/web-research")
     research.add_argument("--allow-host",action="append",required=True,help="Exact HTTPS hostname allowed; repeat for each host")
+    reviewed=sub.add_parser("import-reviewed-research",help="Import only human-approved web research records into a corpus JSONL file")
+    reviewed.add_argument("input",help="Research records JSONL after manual review")
+    reviewed.add_argument("output",help="Destination corpus JSONL path")
     check=sub.add_parser("validate-corpus"); check.add_argument("input")
     prep=sub.add_parser("prepare-corpus"); prep.add_argument("input"); prep.add_argument("--output-dir",default="data/prepared")
     build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1)
@@ -89,6 +93,10 @@ def main():
         result=research_sources(args.input,args.output_dir,args.allow_host)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="completed" else 1)
+    if args.command=="import-reviewed-research":
+        result=import_reviewed_research(args.input,args.output)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="passed" else 1)
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
         result["errors"]=parse_errors+result["errors"]; result["status"]="passed" if not result["errors"] else "rejected"

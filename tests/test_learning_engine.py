@@ -16,6 +16,9 @@ def corpus_record(index):
         "language": "si-LK",
         "quality_score": 0.95,
         "privacy_review": True,
+        "rights_verified": True,
+        "rights_evidence": "Author-created original test text",
+        "privacy_notes": "No personal data; synthetic test fixture.",
     }
 
 

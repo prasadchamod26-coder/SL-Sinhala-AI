@@ -208,6 +208,7 @@ def research_sources(input_path, output_dir, allowed_hosts):
                 "bytes_read": page["bytes_read"],
                 "text": page["text"],
                 "training_eligible": False,
+                "content_review": False,
                 "review_status": "awaiting_content_review",
             }
             records.append(record)

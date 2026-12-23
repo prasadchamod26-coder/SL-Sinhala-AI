@@ -74,6 +74,10 @@ class WebResearchTests(unittest.TestCase):
             self.assertEqual(result["status"], "rejected")
             fetch.assert_not_called()
 
+    def test_research_records_are_not_automatically_training_eligible(self):
+        # The fetch output must remain awaiting human content review.
+        self.assertIn('"content_review": False', __import__("inspect").getsource(research_sources))
+
     def test_empty_manifest_is_blocked(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

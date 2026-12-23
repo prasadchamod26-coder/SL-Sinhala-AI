@@ -3,7 +3,7 @@ from pathlib import Path
 from app.dataset import prepare_corpus, split_records, validate_records
 
 def sample(rid="si-1",text="මෙය පරීක්ෂණය සඳහා භාවිත කරන සිංහල වාක්‍යයකි."):
-    return {"id":rid,"text":text,"source":"Author-written sample","license":"owned","language":"si-LK","quality_score":.95,"privacy_review":True}
+    return {"id":rid,"text":text,"source":"Author-written sample","license":"owned","language":"si-LK","quality_score":.95,"privacy_review":True,"rights_verified":True,"rights_evidence":"Author-created original text","privacy_notes":"No personal data; authored for testing."}
 
 class DatasetTests(unittest.TestCase):
     def test_valid_sinhala_record(self):

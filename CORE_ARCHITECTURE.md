@@ -10,7 +10,8 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 ## Implemented
 - SQLite persistent memory, goals, tasks, decisions and approval queue.\n- Bounded public-page research intake: explicit HTTPS host allowlist, DNS private-address blocking, robots.txt checks, redirects rejected before following, no link crawling, size/type limits, and provenance/hash records. Web extracts remain untrusted and are never automatically admitted to training. Redirect responses are rejected by the HTTP handler before a destination request is made.
 - Local deterministic goal decomposition and fail-closed policy.
-- Sinhala corpus intake and validation pipeline with provenance and privacy gates.
+- Sinhala corpus intake and validation pipeline with mandatory rights evidence, privacy rationale and quality review.
+- Explicit human-reviewed research-to-corpus bridge; web extracts cannot enter training until content review, approved licence, quality score, rights evidence and privacy review are supplied.
 - Unicode-codepoint tokenizer baseline, character-bigram model and optional GRU next-character experiment.
 - Read-only Python AST inventory, heuristic risk checks, dependency graph, function call graph and limited data-flow hints.
 - Evidence-backed diagnostic cases and deterministic repair plans.
@@ -39,6 +40,7 @@ The candidate patch bundle tool packages complete candidate source and never app
     python main.py package-candidate candidate.json --output reports/candidate-bundle.json
     python main.py package-candidate candidate.json --queue
     python main.py validate-candidate candidate.json
+    python main.py import-reviewed-research data/web-research/research_records.jsonl data/reviewed-corpus.jsonl
     python -m unittest discover -s tests -v
 
 Candidate input format:
@@ -51,7 +53,7 @@ Candidate input format:
 The target must already exist and be inside the Python source allowlist. Candidate content is a full-file replacement snapshot, not a partial diff. Review the generated unified diff and base hash before any human-approved PR process.
 
 ## Next stages
-1. Assemble a Sinhala corpus with independently documented usage rights and privacy review; metadata flags alone are not proof of permission.
+1. Discover Sinhala data sources, independently verify usage rights and privacy, then explicitly approve each research extract before corpus import.
 2. Train and evaluate a Sinhala language model on real, permitted data; compare held-out evaluation results rather than synthetic smoke tests.
 3. Build a bounded capability loop that can research opportunities, prepare deliverables and request approval before external or financial actions.
 4. Develop and validate a first commercial service/product workflow against real customer demand; do not claim revenue until payment is verified.
