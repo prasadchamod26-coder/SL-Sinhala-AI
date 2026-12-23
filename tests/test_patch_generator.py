@@ -55,6 +55,25 @@ class CandidateBundleTests(unittest.TestCase):
         self.assertEqual(report["status"], "rejected")
         self.assertFalse(report["results"][0]["candidate_hash_matches"])
 
+    def test_integrity_check_rejects_tampered_diff(self):
+        bundle = build_candidate_bundle({"app/sample.py": "value = 8\\n"}, self.root)
+        bundle["files"][0]["diff"] = "forged diff"
+        report = verify_candidate_bundle_integrity(bundle, self.root)
+        self.assertEqual(report["status"], "rejected")
+        self.assertFalse(report["results"][0]["diff_matches"])
+
+    def test_integrity_check_revalidates_candidate_syntax(self):
+        bundle = build_candidate_bundle({"app/sample.py": "value = 9\\n"}, self.root)
+        bundle["files"][0]["candidate_source"] = "def broken(:\\n"
+        with self.assertRaises(ValueError):
+            verify_candidate_bundle_integrity(bundle, self.root)
+
+    def test_integrity_check_rejects_duplicate_paths(self):
+        bundle = build_candidate_bundle({"app/sample.py": "value = 10\\n"}, self.root)
+        bundle["files"].append(dict(bundle["files"][0]))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            verify_candidate_bundle_integrity(bundle, self.root)
+
     def test_queue_requires_human_review(self):
         class MemoryStub:
             def __init__(self):

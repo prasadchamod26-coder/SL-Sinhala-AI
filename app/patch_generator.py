@@ -68,45 +68,68 @@ def build_candidate_bundle(
 def verify_candidate_bundle_integrity(
     bundle: dict[str, Any], project_root: str | Path = "."
 ) -> dict[str, Any]:
-    """Verify candidate hashes and that every base file is still unchanged."""
+    """Revalidate paths, syntax, hashes and diff before a bundle is trusted."""
     if not isinstance(bundle, dict) or bundle.get("status") != "ready_for_human_review":
         raise ValueError("Only ready candidate bundles can be verified.")
+    safety = bundle.get("safety")
+    if not isinstance(safety, dict) or any(
+        safety.get(key) is not False
+        for key in ("project_files_modified", "candidate_executed", "candidate_applied", "automatic_merge")
+    ) or safety.get("human_approval_required") is not True:
+        raise ValueError("Candidate bundle safety flags are invalid.")
     files = bundle.get("files")
     if not isinstance(files, list) or not files:
         raise ValueError("Candidate bundle must contain file records.")
-    root = Path(project_root).resolve()
-    results = []
+
+    changes: dict[str, str] = {}
+    seen: set[str] = set()
     for item in files:
         if not isinstance(item, dict):
             raise ValueError("Malformed candidate bundle file record.")
         relative = item.get("path")
-        if not isinstance(relative, str) or not relative or "\\" in relative:
-            raise ValueError("Candidate bundle contains an unsafe path.")
-        target = (root / relative).resolve()
-        try:
-            target.relative_to(root)
-        except ValueError as exc:
-            raise ValueError("Candidate bundle target escapes project root.") from exc
-        if target.is_symlink() or not target.is_file():
-            raise ValueError("Candidate bundle target is not a regular file.")
-        current = target.read_text(encoding="utf-8")
         candidate = item.get("candidate_source")
+        if not isinstance(relative, str) or relative in seen:
+            raise ValueError("Candidate bundle contains a missing or duplicate path.")
         if not isinstance(candidate, str):
             raise ValueError("Candidate source is missing from bundle.")
+        seen.add(relative)
+        changes[relative] = candidate
+
+    validation = validate_candidate_changes(changes, project_root)
+    root = Path(project_root).resolve()
+    results = []
+    for item in files:
+        relative = item["path"]
+        candidate = item["candidate_source"]
+        target = root / relative
+        current = target.read_text(encoding="utf-8")
+        expected_diff = "".join(difflib.unified_diff(
+            current.splitlines(keepends=True),
+            candidate.splitlines(keepends=True),
+            fromfile=f"a/{relative}",
+            tofile=f"b/{relative}",
+        ))
         base_matches = _sha256(current) == item.get("base_sha256")
         candidate_matches = _sha256(candidate) == item.get("candidate_sha256")
+        diff_matches = expected_diff == item.get("diff")
+        status_matches = item.get("change_status") == (
+            "changed" if current != candidate else "unchanged"
+        )
         results.append({
             "path": relative,
             "base_hash_matches": base_matches,
             "candidate_hash_matches": candidate_matches,
+            "diff_matches": diff_matches,
+            "change_status_matches": status_matches,
         })
-    passed = all(
-        item["base_hash_matches"] and item["candidate_hash_matches"]
+    passed = validation.get("status") == "passed" and all(
+        all(value for key, value in item.items() if key != "path")
         for item in results
     )
     return {
         "status": "passed" if passed else "rejected",
         "files_checked": len(results),
+        "validation_status": validation.get("status"),
         "results": results,
         "candidate_applied": False,
         "candidate_executed": False,

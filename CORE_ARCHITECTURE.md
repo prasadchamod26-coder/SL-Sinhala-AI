@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 1.6.1-core
+## Current stage: 1.6.2-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
@@ -47,7 +47,7 @@ The target must already exist and be inside the Python source allowlist. Candida
 ### Next stages
 1. Add narrowly scoped, test-backed source transformation templates for specific confirmed issue classes.
 2. Create a branch/PR workflow that only runs after explicit human approval.
-3. Strengthen candidate testing, rollback and integrity checks.
+3. Strengthen candidate testing, rollback and integrity checks. (The 1.6.2 integrity verifier rechecks allowlisted paths, syntax, hashes, diffs and safety flags.)
 4. Assemble a lawful, human-reviewed Sinhala corpus and train/evaluate larger models when data and compute are available.
 
 ### Run tests
