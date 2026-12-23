@@ -33,6 +33,16 @@ def main():
     build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1)
     encode=sub.add_parser("tokenize"); encode.add_argument("text"); encode.add_argument("--vocab",default="data/tokenizer/vocab.json")
     train=sub.add_parser("train-model"); train.add_argument("--data-dir",default="data/prepared"); train.add_argument("--output-dir",default="data/model"); train.add_argument("--alpha",type=float,default=0.1)
+    learn=sub.add_parser("learn",help="Validate a permitted Sinhala corpus and train an isolated review-only model candidate")
+    learn.add_argument("--input",default="data/sinhala-corpus.jsonl")
+    learn.add_argument("--workspace",default="data/learning")
+    learn.add_argument("--epochs",type=int,default=3)
+    learn.add_argument("--batch-size",type=int,default=16)
+    learn.add_argument("--sequence-length",type=int,default=64)
+    learn.add_argument("--embedding-dim",type=int,default=48)
+    learn.add_argument("--hidden-size",type=int,default=64)
+    learn.add_argument("--learning-rate",type=float,default=0.003)
+    learn.add_argument("--seed",type=int,default=42)
     neural=sub.add_parser("train-neural")
     neural.add_argument("--data-dir",default="data/prepared")
     neural.add_argument("--output-dir",default="data/neural-model")
@@ -100,6 +110,14 @@ def main():
         metrics=train_and_evaluate(args.data_dir,args.output_dir,args.alpha)
         print(json.dumps(metrics,ensure_ascii=False,indent=2))
         return
+    if args.command=="learn":
+        from app.learning_engine import run_learning_cycle
+        result=run_learning_cycle(
+            args.input,args.workspace,epochs=args.epochs,batch_size=args.batch_size,
+            sequence_length=args.sequence_length,embedding_dim=args.embedding_dim,
+            hidden_size=args.hidden_size,learning_rate=args.learning_rate,seed=args.seed)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"] in {"candidate_ready","candidate_exists"} else 1)
     if args.command=="train-neural":
         from app.neural_model import train_neural_model
         metrics=train_neural_model(args.data_dir,args.output_dir,args.epochs,args.batch_size,args.sequence_length,args.embedding_dim,args.hidden_size,args.learning_rate,args.seed)
