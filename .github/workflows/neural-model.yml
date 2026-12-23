@@ -15,4 +15,4 @@ jobs:
       - name: Install optional ML dependency
         run: pip install -r requirements-ml.txt
       - name: Run neural model smoke test
-        run: python -m unittest tests/test_neural_model.py -v
+        run: python -m unittest discover -s tests -p test_neural_model.py -v
