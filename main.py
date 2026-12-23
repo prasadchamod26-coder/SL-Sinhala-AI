@@ -5,6 +5,7 @@ from app.agent import SeedAgent
 from app.dataset import load_jsonl, prepare_corpus, validate_records
 from app.memory import Memory
 from app.tokenizer import SinhalaTokenizer
+from app.language_model import BigramLanguageModel, train_and_evaluate
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -23,6 +24,7 @@ def main():
     prep=sub.add_parser("prepare-corpus"); prep.add_argument("input"); prep.add_argument("--output-dir",default="data/prepared")
     build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1)
     encode=sub.add_parser("tokenize"); encode.add_argument("text"); encode.add_argument("--vocab",default="data/tokenizer/vocab.json")
+    train=sub.add_parser("train-model"); train.add_argument("--data-dir",default="data/prepared"); train.add_argument("--output-dir",default="data/model"); train.add_argument("--alpha",type=float,default=0.1)
     args=parser.parse_args()
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
@@ -39,6 +41,10 @@ def main():
     if args.command=="tokenize":
         tokenizer=SinhalaTokenizer.load(args.vocab); ids=tokenizer.encode(args.text)
         print(json.dumps({"text":args.text,"token_ids":ids,"decoded":tokenizer.decode(ids)},ensure_ascii=False,indent=2))
+        return
+    if args.command=="train-model":
+        metrics=train_and_evaluate(args.data_dir,args.output_dir,args.alpha)
+        print(json.dumps(metrics,ensure_ascii=False,indent=2))
         return
     run_chat()
 
