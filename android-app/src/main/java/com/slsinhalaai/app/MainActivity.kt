@@ -196,7 +196,7 @@ class MainActivity : Activity() {
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val pageScroll = ScrollView(this).apply {
             isFillViewport = false
-            addView(content, ScrollView.LayoutParams(
+            addView(content, android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
