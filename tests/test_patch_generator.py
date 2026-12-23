@@ -36,8 +36,8 @@ class CandidateBundleTests(unittest.TestCase):
         self.assertTrue(bundle["safety"]["human_approval_required"])
 
     def test_integrity_check_rejects_stale_base_before_queueing(self):
-        bundle = build_candidate_bundle({"app/sample.py": "value = 5\\n"}, self.root)
-        (self.root / "app" / "sample.py").write_text("value = 99\\n", encoding="utf-8")
+        bundle = build_candidate_bundle({"app/sample.py": "value = 5\n"}, self.root)
+        (self.root / "app" / "sample.py").write_text("value = 99\n", encoding="utf-8")
         report = verify_candidate_bundle_integrity(bundle, self.root)
         self.assertEqual(report["status"], "rejected")
         self.assertFalse(report["results"][0]["base_hash_matches"])
@@ -49,8 +49,8 @@ class CandidateBundleTests(unittest.TestCase):
             save_candidate_bundle(MemoryStub(), bundle, self.root)
 
     def test_integrity_check_detects_tampered_candidate_snapshot(self):
-        bundle = build_candidate_bundle({"app/sample.py": "value = 6\\n"}, self.root)
-        bundle["files"][0]["candidate_source"] = "value = 7\\n"
+        bundle = build_candidate_bundle({"app/sample.py": "value = 6\n"}, self.root)
+        bundle["files"][0]["candidate_source"] = "value = 7\n"
         report = verify_candidate_bundle_integrity(bundle, self.root)
         self.assertEqual(report["status"], "rejected")
         self.assertFalse(report["results"][0]["candidate_hash_matches"])
