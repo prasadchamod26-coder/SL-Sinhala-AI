@@ -31,9 +31,9 @@ import android.widget.TextView
 
 class MainActivity : Activity() {
     private data class ModuleItem(val number: String, val title: String, val description: String, val color: Int)
-    private val bg = Color.rgb(7, 12, 27)
-    private val panel = Color.rgb(17, 25, 46)
-    private val panel2 = Color.rgb(23, 34, 59)
+    private val bg = Color.rgb(8, 11, 29)
+    private val panel = Color.rgb(18, 27, 52)
+    private val panel2 = Color.rgb(25, 38, 70)
     private val cyan = Color.rgb(58, 220, 235)
     private val purple = Color.rgb(157, 112, 255)
     private val white = Color.rgb(239, 244, 255)
@@ -176,7 +176,7 @@ class MainActivity : Activity() {
     private fun showPage(page: String) {
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(8, 12, 32), Color.rgb(17, 20, 48), Color.rgb(12, 28, 47)))
             setPadding(dp(18), dp(14), dp(18), dp(8))
             // Keep the bottom navigation above Android's system navigation bar.
             setOnApplyWindowInsetsListener { view, insets ->
@@ -242,7 +242,7 @@ class MainActivity : Activity() {
             setTypeface(null, Typeface.BOLD)
             setTextColor(bg)
             gravity = Gravity.CENTER
-            background = shape(cyan, 14)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(cyan, purple)).apply { cornerRadius = dp(14).toFloat() }
         }
         box.addView(mark, LinearLayout.LayoutParams(dp(46), dp(46)))
         val labels = LinearLayout(this).apply {
@@ -250,7 +250,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         labels.addView(label("SL SINHALA AI", 17f, white, true))
-        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1.1", 9f, muted, true))
+        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1.2", 9f, muted, true))
         box.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val status = TextView(this).apply {
             text = "● SEED"
@@ -506,7 +506,11 @@ class MainActivity : Activity() {
     private fun card(): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(14), dp(13), dp(14), dp(13))
-        background = shape(panel, 18)
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(27, 39, 72), Color.rgb(17, 27, 52))).apply {
+            cornerRadius = dp(18).toFloat()
+            setStroke(dp(1), Color.argb(75, 100, 180, 220))
+        }
+        elevation = dp(2).toFloat()
     }
 
     private fun label(text: String, size: Float, color: Int, bold: Boolean): TextView =
