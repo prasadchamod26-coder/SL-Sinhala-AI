@@ -130,4 +130,3 @@ def draft_mutable_default_repair(source: str, line: int) -> dict[str, Any]:
             "review whether this behavior is acceptable before approval."
         ),
     }
-}
