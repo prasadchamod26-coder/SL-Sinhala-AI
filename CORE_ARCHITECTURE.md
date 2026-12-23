@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 1.6.0-core
+## Current stage: 1.6.1-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
@@ -12,7 +12,7 @@ No hosted AI model, model API, or third-party inference endpoint is used.
 - Read-only Python AST inventory, heuristic risk checks, dependency graph, function call graph and limited data-flow hints.
 - Evidence-backed diagnostic cases and deterministic repair plans.
 - Candidate patch bundle packaging: validates explicitly supplied full-file source, computes SHA-256 base/candidate hashes, creates unified diffs and provides a human review checklist.
-- Narrow mutable-default repair drafting template: creates a candidate snapshot for one simple literal list/dict/set default, without writing or executing source; human review remains mandatory.
+- Narrow mutable-default repair drafting template: creates a candidate snapshot for one simple literal list/dict/set default, preserving function docstrings, without writing or executing source; human review remains mandatory.
 - Human-review proposals, repair plans and candidate bundles can be stored in the SQLite approval queue.
 - Read-only candidate snapshot validation and human-labelled pull-request test workflow.
 
@@ -21,14 +21,15 @@ The bigram and GRU models are early next-character prediction experiments, not p
 
 Diagnostics and repair plans are static, rule-based aids. They do not prove a root cause or understand program intent. The code graph and data-flow analysis are best-effort AST heuristics with known limitations. A lack of findings does not prove safety.
 
-The candidate patch bundle tool packages complete candidate source and never applies it. The limited mutable-default drafting template is a deterministic source transformation, not semantic AI reasoning: it only supports one literal list/dict/set default in a function, refuses ambiguous cases, and warns that explicitly passing None changes behavior. Drafts are syntax-checked and packaged for review; they do not change project files, execute candidate code, merge branches or deploy anything. Human review remains mandatory.
+The candidate patch bundle tool packages complete candidate source and never applies it. The limited mutable-default drafting template is a deterministic source transformation, not semantic AI reasoning: it only supports one literal list/dict/set default in a function, preserves a leading docstring, refuses ambiguous cases, and warns that explicitly passing None changes behavior. Drafts are syntax-checked and packaged for review; they do not change project files, execute candidate code, merge branches or deploy anything. Human review remains mandatory.
 
 ### Commands
     python main.py inspect-code
     python main.py diagnose-code
     python main.py plan-repairs
     python main.py plan-repairs --queue
-    python main.py draft-repair app/example.py --line 12\n    python main.py package-candidate candidate.json
+    python main.py draft-repair app/example.py --line 12
+    python main.py package-candidate candidate.json
     python main.py package-candidate candidate.json --output reports/candidate-bundle.json
     python main.py package-candidate candidate.json --queue
     python main.py validate-candidate candidate.json

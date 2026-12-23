@@ -10,10 +10,28 @@ class CodeDrafterTests(unittest.TestCase):
         result = draft_mutable_default_repair(source, 1)
         self.assertIn("def collect(items=None):", result["candidate_source"])
         self.assertIn("if items is None:\n        items = []", result["candidate_source"])
-        self.assertEqual(ast.dump(ast.parse(result["candidate_source"])) is not None, True)
+        self.assertIsNotNone(ast.parse(result["candidate_source"]))
         self.assertFalse(result["source_written"])
         self.assertFalse(result["candidate_executed"])
         self.assertTrue(result["human_approval_required"])
+
+    def test_preserves_docstring_and_inserts_guard_after_it(self):
+        source = (
+            'def collect(items=[]):\n'
+            '    """Collect values safely."""\n'
+            '    items.append(1)\n'
+            '    return items\n'
+        )
+        result = draft_mutable_default_repair(source, 1)
+        candidate = result["candidate_source"]
+        self.assertIn('    """Collect values safely."""\n    if items is None:', candidate)
+        self.assertLess(candidate.index('"""Collect values safely."""'), candidate.index("if items is None:"))
+        self.assertEqual(ast.get_docstring(ast.parse(candidate).body[0]), "Collect values safely.")
+
+    def test_refuses_docstring_only_function(self):
+        source = 'def collect(items=[]):\n    """No executable statements."""\n'
+        with self.assertRaises(ValueError):
+            draft_mutable_default_repair(source, 1)
 
     def test_supports_dict_and_set_literals(self):
         for literal in ("{}", "{1, 2}"):
@@ -39,11 +57,6 @@ class CodeDrafterTests(unittest.TestCase):
         result = draft_mutable_default_repair(source, 1)
         self.assertIn("\r\n", result["candidate_source"])
         self.assertNotIn("\n", result["candidate_source"].replace("\r\n", ""))
-
-    def test_refuses_docstring_functions(self):
-        source = 'def build(items=[]):\n    """Keep this docstring."""\n    return items\n'
-        with self.assertRaises(ValueError):
-            draft_mutable_default_repair(source, 1)
 
     def test_refuses_non_literal_mutable_default(self):
         source = "def build(items=[factory()]):\n    return items\n"

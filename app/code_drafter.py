@@ -53,10 +53,19 @@ def draft_mutable_default_repair(source: str, line: int) -> dict[str, Any]:
     function = matches[0]
     if not function.body or function.body[0].lineno == function.lineno:
         raise ValueError("One-line function suites are not supported.")
-    if (isinstance(function.body[0], ast.Expr)
-            and isinstance(function.body[0].value, ast.Constant)
-            and isinstance(function.body[0].value.value, str)):
-        raise ValueError("Functions with docstrings are not auto-drafted; preserve docstring position manually.")
+
+    first_statement = function.body[0]
+    has_docstring = (
+        isinstance(first_statement, ast.Expr)
+        and isinstance(first_statement.value, ast.Constant)
+        and isinstance(first_statement.value.value, str)
+    )
+    if has_docstring:
+        if len(function.body) < 2:
+            raise ValueError("A docstring-only function has no safe insertion point.")
+        insertion_statement = function.body[1]
+    else:
+        insertion_statement = first_statement
 
     positional = list(function.args.posonlyargs) + list(function.args.args)
     defaults = function.args.defaults
@@ -82,13 +91,12 @@ def draft_mutable_default_repair(source: str, line: int) -> dict[str, Any]:
     encoded = source.encode("utf-8")
     default_start = _byte_offset(encoded, default_node.lineno, default_node.col_offset)
     default_end = _byte_offset(encoded, default_node.end_lineno, default_node.end_col_offset)
-    first_statement = function.body[0]
-    insertion = _byte_offset(encoded, first_statement.lineno, 0)
+    insertion = _byte_offset(encoded, insertion_statement.lineno, 0)
 
     lines = encoded.splitlines(keepends=True)
     newline = b"\r\n" if b"\r\n" in encoded else b"\n"
-    first_line = lines[first_statement.lineno - 1]
-    indent = first_line[:first_statement.col_offset]
+    first_line = lines[insertion_statement.lineno - 1]
+    indent = first_line[:insertion_statement.col_offset]
     if any(byte not in (9, 32) for byte in indent):
         raise ValueError("Unsupported indentation before the function body.")
     name = argument.arg
@@ -122,3 +130,4 @@ def draft_mutable_default_repair(source: str, line: int) -> dict[str, Any]:
             "review whether this behavior is acceptable before approval."
         ),
     }
+}
