@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.web_research import research_sources, validate_source, _TextExtractor
+from app.web_research import research_sources, validate_source, _TextExtractor, _NoRedirectHandler
 
 
 def source(url="https://example.org/sinhala"):
@@ -22,6 +22,10 @@ class WebResearchTests(unittest.TestCase):
             validate_source(source("https://other.org/page"), ["example.org"])
         with self.assertRaisesRegex(ValueError, "HTTPS"):
             validate_source(source("http://example.org/page"), ["example.org"])
+
+    def test_redirect_handler_refuses_redirects_before_following(self):
+        handler = _NoRedirectHandler()
+        self.assertIsNone(handler.redirect_request(None, None, 302, "Found", {}, "https://other.example/"))
 
     def test_blocks_unverified_rights_and_privacy(self):
         item = source()

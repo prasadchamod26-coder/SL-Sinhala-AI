@@ -21,6 +21,12 @@ MAX_EXTRACTED_CHARS = 50_000
 USER_AGENT = "SLSinhalaAIResearchBot/0.1 (+https://github.com/prasadchamod26-coder/SL-Sinhala-AI)"
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Prevent urllib from contacting redirect destinations."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class _TextExtractor(HTMLParser):
     BLOCKED = {"script", "style", "noscript", "svg", "canvas", "template"}
     def __init__(self):
@@ -103,7 +109,7 @@ def _reject_private_resolution(host):
 
 def _request(url, timeout=12):
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain;q=0.9"})
-    opener = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
+    opener = urllib.request.build_opener(_NoRedirectHandler(), urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
     try:
         response = opener.open(request, timeout=timeout)
     except urllib.error.HTTPError as exc:

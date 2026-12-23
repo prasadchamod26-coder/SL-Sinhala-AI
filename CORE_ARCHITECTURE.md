@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 1.6.3-core
+## Current stage: 1.6.4-core
 
 ## Permanent mission
 Build an independent, human-owned Sinhala AI that progressively develops Sinhala language understanding, reasoning, planning, memory and verifiable self-improvement. A core deadline is to enable the AI to identify, create and deliver a lawful, ethical product or service and begin earning revenue through its own capabilities within 12 months of project start. The business and its assets remain human-owned. Human approval is mandatory for payments, contracts, public statements/deployments and external commitments. Revenue generation is a capability goal, not permission for unrestricted autonomous action.
@@ -8,7 +8,7 @@ Build an independent, human-owned Sinhala AI that progressively develops Sinhala
 The initial goal seed now explicitly records this 12-month revenue objective. Existing SQLite databases receive newly introduced mission goals idempotently: existing user goals are preserved and seeded goals are not duplicated.
 
 ## Implemented
-- SQLite persistent memory, goals, tasks, decisions and approval queue.\n- Bounded public-page research intake: explicit HTTPS host allowlist, DNS private-address blocking, robots.txt checks, no redirects or link crawling, size/type limits, and provenance/hash records. Web extracts remain untrusted and are never automatically admitted to training.
+- SQLite persistent memory, goals, tasks, decisions and approval queue.\n- Bounded public-page research intake: explicit HTTPS host allowlist, DNS private-address blocking, robots.txt checks, redirects rejected before following, no link crawling, size/type limits, and provenance/hash records. Web extracts remain untrusted and are never automatically admitted to training. Redirect responses are rejected by the HTTP handler before a destination request is made.
 - Local deterministic goal decomposition and fail-closed policy.
 - Sinhala corpus intake and validation pipeline with provenance and privacy gates.
 - Unicode-codepoint tokenizer baseline, character-bigram model and optional GRU next-character experiment.
