@@ -399,7 +399,7 @@ class MainActivity : Activity() {
         }
         composer.addView(send, LinearLayout.LayoutParams(dp(46), dp(46)))
         content.addView(composer, margin(0, 10, 0, 4))
-        content.addView(label("DEMO MODE  ·  AI model not connected", 9f, muted, false), margin(4, 4, 0, 0))
+        content.addView(label("LIVE AI  ·  Cloudflare Workers AI", 9f, cyan, false), margin(4, 4, 0, 0))
     }
 
     private fun sendMessage() {
@@ -408,9 +408,52 @@ class MainActivity : Activity() {
         addMessage("YOU  /  ඔබ", message, true)
         saveMessage("YOU  /  ඔබ", message)
         input.setText("")
-        val reply = "ඔබගේ පණිවිඩය ලැබුණා. / Message received.\n\nමෙම Seed අනුවාදයේ සැබෑ AI model එක තවම සම්බන්ධ කර නැහැ. / A real AI model will be connected in a later stage."
-        addMessage("SL SINHALA AI", reply, false)
-        saveMessage("SL SINHALA AI", reply)
+        val thinking = label("සිතමින්... / Thinking...", 12f, cyan, false)
+        chatBox.addView(thinking, margin(0, 8, 0, 8))
+        val history = prefs.getString("history", "") ?: ""
+        val messages = org.json.JSONArray()
+        history.lineSequence().filter { it.contains("|") }.takeLast(12).forEach { line ->
+            val parts = line.split("|", limit = 2)
+            if (parts.size == 2) {
+                val role = if (parts[0].startsWith("YOU")) "user" else "assistant"
+                messages.put(JSONObject().put("role", role).put("content", parts[1]))
+            }
+        }
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://sl-sinhala-ai-api.thecriptoquest.workers.dev/chat").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 90000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    setRequestProperty("Accept", "application/json")
+                }
+                val payload = JSONObject().put("messages", messages).toString()
+                connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                val status = connection.responseCode
+                val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: "{}"
+                val result = JSONObject(responseText)
+                if (status !in 200..299) throw Exception(result.optString("error", "AI service error"))
+                val answer = result.optString("reply").trim()
+                if (answer.isEmpty()) throw Exception("AI පිළිතුරක් ලැබුණේ නැහැ.")
+                runOnUiThread {
+                    chatBox.removeView(thinking)
+                    addMessage("SL SINHALA AI", answer, false)
+                    saveMessage("SL SINHALA AI", answer)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    chatBox.removeView(thinking)
+                    val errorText = "AI සේවාවට සම්බන්ධ වීමට නොහැකි වුණා. Internet සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.\n\nවිස්තරය: ${e.message ?: "Unknown error"}"
+                    addMessage("SL SINHALA AI  /  CONNECTION", errorText, false)
+                }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun addMessage(sender: String, message: String, mine: Boolean) {
