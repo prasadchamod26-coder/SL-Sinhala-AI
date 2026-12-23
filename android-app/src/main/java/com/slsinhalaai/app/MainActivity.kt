@@ -344,6 +344,18 @@ class MainActivity : Activity() {
             content.addView(row)
         }
 
+        val exportCard = card()
+        exportCard.addView(label("TRAINING DATASET", 10f, cyan, true))
+        exportCard.addView(label("අනුමත කළ සහ නිවැරදි කළ උදාහරණ JSONL ගොනුවක් ලෙස Export කරන්න. Model training සඳහා පසුව භාවිතා කළ හැකියි.", 12f, muted, false), margin(0, 6, 0, 8))
+        val exportButton = Button(this).apply {
+            text = "Export reviewed dataset"
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(38, 104, 128)))
+            setOnClickListener { exportLearningDataset() }
+        }
+        exportCard.addView(exportButton)
+        content.addView(exportCard, margin(0, 0, 0, 12))
         content.addView(label("DEVELOPMENT TIMELINE", 10f, muted, true), margin(0, 5, 0, 8))
         val events = listOf(
             "Foundation Android app created" to "Completed · Initial seed",
@@ -365,6 +377,27 @@ class MainActivity : Activity() {
         content.addView(note, margin(0, 4, 0, 0))
     }
 
+    private fun exportLearningDataset() {
+        val jsonl = learningCore.exportReviewedJsonl()
+        if (jsonl.isBlank()) {
+            Toast.makeText(this, "Export කිරීමට තවම අනුමත පුහුණු උදාහරණ නැහැ.", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val file = File(cacheDir, "sl-sinhala-ai-reviewed-dataset.jsonl")
+            FileOutputStream(file).use { it.write(jsonl.toByteArray(Charsets.UTF_8)) }
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = "application/x-ndjson"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "SL Sinhala AI reviewed training dataset")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(share, "පුහුණු දත්ත ගොනුව Share / Save කරන්න"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "Dataset export අසාර්ථකයි: " + e.message, Toast.LENGTH_LONG).show()
+        }
+    }
     private fun buildChat() {
         content.addView(label("CONVERSATION INTERFACE", 10f, cyan, true))
         content.addView(label("AI Chat  /  සංවාදය", 22f, white, true), margin(0, 5, 0, 12))
