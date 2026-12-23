@@ -10,7 +10,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -77,3 +77,13 @@ jobs:
           name: SL-Sinhala-AI-release-apk
           path: android-app/build/outputs/apk/release/android-app-release.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release for in-app updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.1
+          name: SL Sinhala AI v0.1.1
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          generate_release_notes: true
+          files: android-app/build/outputs/apk/release/android-app-release.apk
