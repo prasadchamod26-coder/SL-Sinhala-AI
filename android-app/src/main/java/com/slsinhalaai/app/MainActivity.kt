@@ -79,6 +79,7 @@ class MainActivity : Activity() {
                 "වැදගත් බාහිර ක්‍රියා සඳහා මිනිස් අනුමැතිය අවශ්‍ය විය යුතුයි.",
                 listOf("Policy Guard" to "නීති හා ආරක්ෂක සීමා", "Approval Gate" to "ගෙවීම් සහ ප්‍රකාශන සඳහා අනුමැතිය", "Activity Log" to "ක්‍රියාකාරකම් වාර්තා — ඉදිරි අදියරේදී")
             )
+            "Evolution" -> buildEvolutionPage()
             else -> buildDashboard()
         }
     }
@@ -161,6 +162,58 @@ class MainActivity : Activity() {
         c.addView(label(item.title, 14f, white, true), margin(0, 6, 0, 3))
         c.addView(label(item.description, 10f, muted, false))
         return c
+    }
+
+    private fun buildEvolutionPage() {
+        content.addView(label("SELF-DEVELOPMENT MONITOR", 10f, cyan, true))
+        content.addView(label("Evolution History", 23f, white, true), margin(0, 5, 0, 5))
+        content.addView(label("AI පද්ධතියේ දියුණුව, ඉගෙනීම් සහ වෙනස්කම් පිළිබඳ සත්‍ය වාර්තා.", 13f, muted, false), margin(0, 0, 0, 14))
+
+        val status = card()
+        status.addView(label("CURRENT STATE  /  SEED v0.1", 10f, cyan, true))
+        status.addView(label("Automatic self-improvement is not active yet.", 16f, white, true), margin(0, 7, 0, 4))
+        status.addView(label("දැනට සැබෑ AI model එකක් සම්බන්ධ කර නැහැ. එබැවින් ස්වයංක්‍රීය ඉගෙනීමක් හෝ code වෙනස් කිරීමක් සිදු වෙන්නේ නැහැ.", 12f, muted, false))
+        content.addView(status, margin(0, 0, 0, 12))
+
+        content.addView(label("VERIFIED DEVELOPMENT METRICS", 10f, muted, true), margin(0, 0, 0, 8))
+        val metrics = listOf(
+            "00" to "Confirmed improvements",
+            "00" to "Learning records",
+            "00" to "Verified bug fixes",
+            "00" to "Pending proposals"
+        )
+        metrics.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEach { metric ->
+                val c = card()
+                c.addView(label(metric.first, 22f, cyan, true))
+                c.addView(label(metric.second, 11f, muted, true), margin(0, 4, 0, 0))
+                row.addView(c, LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                    if (metric == pair.first()) rightMargin = dp(5) else leftMargin = dp(5)
+                    bottomMargin = dp(8)
+                })
+            }
+            content.addView(row)
+        }
+
+        content.addView(label("DEVELOPMENT TIMELINE", 10f, muted, true), margin(0, 5, 0, 8))
+        val events = listOf(
+            "Foundation Android app created" to "Completed · Initial seed",
+            "Bilingual tech dashboard" to "Completed · UI milestone",
+            "Chat history storage" to "Available · Local device storage",
+            "Real AI model connection" to "Pending · Not implemented",
+            "Learning and improvement engine" to "Pending · Not implemented"
+        )
+        events.forEachIndexed { index, event ->
+            val c = card()
+            c.addView(label("%02d  /  %s".format(index + 1, event.first), 13f, white, true))
+            c.addView(label(event.second, 11f, if (event.second.startsWith("Completed") || event.second.startsWith("Available")) cyan else muted, false), margin(0, 4, 0, 0))
+            content.addView(c, margin(0, 0, 0, 7))
+        }
+        val note = card()
+        note.addView(label("HOW THIS WILL WORK", 10f, purple, true))
+        note.addView(label("AI එකක් යෝජනාවක් ඉදිරිපත් කළ විට, එය පරීක්ෂා කළ විට සහ අනුමැතියෙන් ක්‍රියාත්මක කළ විට වෙන වෙනම දිනය සහිත වාර්තා මෙහි සටහන් කරමු. සත්‍ය සිදුවීම් පමණක් ගණන් කරමු.", 12f, muted, false), margin(0, 7, 0, 0))
+        content.addView(note, margin(0, 4, 0, 0))
     }
 
     private fun buildChat() {
@@ -276,13 +329,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, dp(4))
         }
-        val pages = listOf("Dashboard", "Chat", "Research", "Skills", "Memory", "Revenue", "Security")
+        val pages = listOf("Dashboard", "Chat", "Evolution", "Research", "Skills", "Memory", "Revenue", "Security")
         pages.forEach { page ->
             val active = page == selected
             val button = TextView(this).apply {
                 text = when (page) {
                     "Dashboard" -> "⌂  Home"
                     "Chat" -> "◉  Chat"
+                    "Evolution" -> "↗  Evolution"
                     "Research" -> "⌕  Research"
                     "Skills" -> "✧  Skills"
                     "Memory" -> "▣  Memory"
