@@ -52,6 +52,38 @@ class CodeInspectorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 inspect_project(file_path)
 
+    def test_detects_common_static_risks_without_execution(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "app").mkdir()
+            (root / "app" / "risks.py").write_text(
+                "def shared(items=[]):\n    return items\n"
+                "def run(user_input):\n    eval(user_input)\n"
+                "    try:\n        pass\n    except:\n        pass\n"
+                "    import subprocess\n    subprocess.run(user_input, shell=True)\n",
+                encoding="utf-8",
+            )
+            report = inspect_project(root)
+            rules = {item["rule_id"] for item in report["findings"]}
+            self.assertTrue({
+                "mutable_default_argument", "dynamic_code_execution",
+                "bare_except", "subprocess_shell_true",
+            }.issubset(rules))
+            self.assertFalse(report["execution_performed"])
+
+    def test_secret_finding_never_echoes_value(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "app").mkdir()
+            secret = "THIS_IS_A_FAKE_LONG_TOKEN_12345"
+            (root / "app" / "config_sample.py").write_text(
+                f'api_key = "{secret}"\n', encoding="utf-8"
+            )
+            report = inspect_project(root)
+            rendered = str(report)
+            self.assertIn("possible_api_key", rendered)
+            self.assertNotIn(secret, rendered)
+
 
 if __name__ == "__main__":
     unittest.main()
