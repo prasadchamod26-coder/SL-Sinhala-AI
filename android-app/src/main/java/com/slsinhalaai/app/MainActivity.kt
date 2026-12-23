@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var input: EditText
     private lateinit var chatBox: LinearLayout
     private val prefs by lazy { getSharedPreferences("sl_sinhala_ai", MODE_PRIVATE) }
+    private val learningCore by lazy { LearningCore(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -250,7 +251,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         labels.addView(label("SL SINHALA AI", 17f, white, true))
-        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1.2", 9f, muted, true))
+        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.1.4", 9f, muted, true))
         box.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val status = TextView(this).apply {
             text = "● SEED"
@@ -272,22 +273,22 @@ class MainActivity : Activity() {
         val hero = card()
         hero.addView(label("SYSTEM STATUS  /  SEED v0.1", 10f, cyan, true))
         hero.addView(label("Foundation is ready.", 21f, white, true), margin(0, 9, 0, 4))
-        hero.addView(label("Android interface built • AI model not connected yet", 12f, muted, false))
+        hero.addView(label("Live AI connected • Local Learning Core initialized", 12f, muted, false))
         val progress = View(this).apply {
             background = shape(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(cyan, purple), 8)
         }
         hero.addView(progress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(5)).apply { topMargin = dp(16) })
-        hero.addView(label("NEXT MILESTONE  ·  Connect a real AI model", 10f, muted, true), margin(0, 10, 0, 0))
+        hero.addView(label("NEXT MILESTONE  ·  Build and validate our own Sinhala model", 10f, muted, true), margin(0, 10, 0, 0))
         content.addView(hero, margin(0, 0, 0, 14))
 
         content.addView(label("SYSTEM MODULES", 11f, muted, true), margin(0, 0, 0, 9))
         val modules = listOf(
-            ModuleItem("01", "AI CHAT", "Chat interface ready", cyan),
+            ModuleItem("01", "AI CHAT", "Live model connected", cyan),
             ModuleItem("02", "RESEARCH", "Planned module", purple),
             ModuleItem("03", "SKILLS", "Planned module", cyan),
             ModuleItem("04", "MEMORY", "Local chat history active", purple),
             ModuleItem("05", "REVENUE", "Planned module", cyan),
-            ModuleItem("06", "SECURITY", "Policy foundation created", purple)
+            ModuleItem("06", "LEARNING", "${learningCore.totalRecords()} reviewed records", purple)
         )
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         for (i in modules.indices step 2) {
@@ -299,7 +300,7 @@ class MainActivity : Activity() {
         content.addView(grid)
         val note = card()
         note.addView(label("HONEST STATUS", 10f, purple, true))
-        note.addView(label("දැනට Chat එක Demo පිළිතුරු ලබාදෙයි. සැබෑ AI, online research සහ ආදායම් ක්‍රියාකාරකම් තවම සම්බන්ධ කර නැහැ.", 12f, muted, false), margin(0, 7, 0, 0))
+        note.addView(label("සජීවී Chat එක Cloudflare AI භාවිතා කරයි. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. තවම Model weights පුහුණු කරන්නේ නැහැ.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(note, margin(0, 4, 0, 0))
     }
 
@@ -318,16 +319,16 @@ class MainActivity : Activity() {
 
         val status = card()
         status.addView(label("CURRENT STATE  /  SEED v0.1", 10f, cyan, true))
-        status.addView(label("Automatic self-improvement is not active yet.", 16f, white, true), margin(0, 7, 0, 4))
-        status.addView(label("දැනට සැබෑ AI model එකක් සම්බන්ධ කර නැහැ. එබැවින් ස්වයංක්‍රීය ඉගෙනීමක් හෝ code වෙනස් කිරීමක් සිදු වෙන්නේ නැහැ.", 12f, muted, false))
+        status.addView(label("Human-supervised Learning Core is active.", 16f, white, true), margin(0, 7, 0, 4))
+        status.addView(label("මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ පුහුණු දත්ත ලෙස සුරැකේ. මෙය තවම Model weights වෙනස් කිරීමක් නොවේ; ස්වයංක්‍රීය code වෙනස් කිරීමක්ද සිදු නොවේ.", 12f, muted, false))
         content.addView(status, margin(0, 0, 0, 12))
 
         content.addView(label("VERIFIED DEVELOPMENT METRICS", 10f, muted, true), margin(0, 0, 0, 8))
         val metrics = listOf(
-            "00" to "Confirmed improvements",
-            "00" to "Learning records",
-            "00" to "Verified bug fixes",
-            "00" to "Pending proposals"
+            learningCore.totalRecords().toString().padStart(2, '0') to "Human feedback records",
+            learningCore.correctedCount().toString().padStart(2, '0') to "Corrected examples",
+            learningCore.approvedCount().toString().padStart(2, '0') to "Approved examples",
+            "00" to "Model training runs"
         )
         metrics.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -348,8 +349,9 @@ class MainActivity : Activity() {
             "Foundation Android app created" to "Completed · Initial seed",
             "Bilingual tech dashboard" to "Completed · UI milestone",
             "Chat history storage" to "Available · Local device storage",
-            "Real AI model connection" to "Pending · Not implemented",
-            "Learning and improvement engine" to "Pending · Not implemented"
+            "Real AI model connection" to "Available · Cloudflare Workers AI",
+            "Local Learning Core" to "Available · Human-reviewed dataset storage",
+            "Own Sinhala model training" to "Pending · Dataset preparation and evaluation"
         )
         events.forEachIndexed { index, event ->
             val c = card()
@@ -441,7 +443,7 @@ class MainActivity : Activity() {
                 if (answer.isEmpty()) throw Exception("AI පිළිතුරක් ලැබුණේ නැහැ.")
                 runOnUiThread {
                     chatBox.removeView(thinking)
-                    addMessage("SL SINHALA AI", answer, false)
+                    addAiMessage(message, answer)
                     saveMessage("SL SINHALA AI", answer)
                 }
             } catch (e: Exception) {
@@ -473,6 +475,72 @@ class MainActivity : Activity() {
         chatBox.addView(bubble, params)
     }
 
+
+    private fun addAiMessage(question: String, answer: String) {
+        val bubble = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = shape(panel, 16)
+        }
+        bubble.addView(label("SL SINHALA AI", 9f, purple, true))
+        bubble.addView(label(answer, 14f, white, false), margin(0, 5, 0, 0))
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        val good = TextView(this).apply {
+            text = "👍 හොඳ පිළිතුරක්"
+            textSize = 11f
+            setTextColor(cyan)
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            setOnClickListener {
+                learningCore.recordFeedback(question, answer, null, true)
+                text = "✓ සුරැකුවා"
+                isEnabled = false
+                Toast.makeText(this@MainActivity, "මානව අනුමත උදාහරණයක් ලෙස සුරැකුවා.", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val bad = TextView(this).apply {
+            text = "✎ නිවැරදි කරන්න"
+            textSize = 11f
+            setTextColor(Color.rgb(255, 190, 110))
+            setPadding(dp(10), dp(7), dp(8), dp(7))
+            setOnClickListener {
+                val correction = EditText(this@MainActivity).apply {
+                    hint = "නිවැරදි සිංහල පිළිතුර මෙතැන ලියන්න"
+                    setTextColor(white)
+                    setHintTextColor(muted)
+                    minLines = 3
+                    maxLines = 7
+                }
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("AI පිළිතුර නිවැරදි කරමු")
+                    .setMessage("ඔබ ලබාදෙන නිවැරදි කිරීම පුහුණු දත්ත ලෙස මෙම දුරකථනයේ සුරැකේ.")
+                    .setView(correction)
+                    .setNegativeButton("අවලංගු කරන්න", null)
+                    .setPositiveButton("නිවැරදි කිරීම සුරකින්න") { _, _ ->
+                        val corrected = correction.text.toString().trim()
+                        if (corrected.isNotEmpty()) {
+                            learningCore.recordFeedback(question, answer, corrected, false)
+                            bad.text = "✓ නිවැරදි කිරීම සුරැකුවා"
+                            bad.isEnabled = false
+                            Toast.makeText(this@MainActivity, "නිවැරදි උදාහරණය සුරැකුවා.", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this@MainActivity, "නිවැරදි පිළිතුර ලියන්න.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .show()
+            }
+        }
+        actions.addView(good)
+        actions.addView(bad)
+        bubble.addView(actions)
+        val params = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        params.setMargins(0, dp(5), 0, dp(5))
+        chatBox.addView(bubble, params)
+    }
+
     private fun saveMessage(sender: String, message: String) {
         val old = prefs.getString("history", "") ?: ""
         val entry = "$sender|$message"
@@ -482,7 +550,7 @@ class MainActivity : Activity() {
     private fun restoreHistory() {
         val history = prefs.getString("history", "") ?: ""
         if (history.isBlank()) {
-            addMessage("SL SINHALA AI", "ආයුබෝවන්! / Hello!\n\nමම SL Sinhala AI Seed v0.1. අපේ පළමු සංවාද අතුරුමුහුණතට සාදරයෙන් පිළිගනිමු.\n\nThis is the foundation build. The real AI model is not connected yet.", false)
+            addMessage("SL SINHALA AI", "ආයුබෝවන්! අපේම AI පද්ධතිය ගොඩනැගීමේ ගමනට සාදරයෙන් පිළිගනිමු. ඔබට සිංහලෙන් හෝ English වලින් ප්‍රශ්න අහන්න පුළුවන්.", false)
             return
         }
         history.lineSequence().filter { it.contains("|") }.forEach {
