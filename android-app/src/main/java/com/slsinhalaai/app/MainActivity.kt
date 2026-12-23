@@ -2,6 +2,8 @@ package com.slsinhalaai.app
 
 import android.app.Activity
 import android.os.Bundle
+import android.os.Build
+import android.view.WindowInsets
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -43,6 +45,17 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
             setPadding(dp(18), dp(14), dp(18), dp(8))
+            // Keep the bottom navigation above Android's system navigation bar.
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    insets.getInsets(WindowInsets.Type.systemBars()).bottom
+                } else {
+                    @Suppress("DEPRECATION")
+                    insets.systemWindowInsetBottom
+                }
+                view.setPadding(dp(18), dp(14), dp(18), dp(8) + bottomInset)
+                insets
+            }
         }
         root.addView(header())
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
