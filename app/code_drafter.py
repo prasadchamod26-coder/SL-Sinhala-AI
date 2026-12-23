@@ -83,7 +83,7 @@ def draft_mutable_default_repair(source: str, line: int) -> dict[str, Any]:
     default_start = _byte_offset(encoded, default_node.lineno, default_node.col_offset)
     default_end = _byte_offset(encoded, default_node.end_lineno, default_node.end_col_offset)
     first_statement = function.body[0]
-    insertion = _byte_offset(encoded, first_statement.lineno, first_statement.col_offset)
+    insertion = _byte_offset(encoded, first_statement.lineno, 0)
 
     lines = encoded.splitlines(keepends=True)
     newline = b"\r\n" if b"\r\n" in encoded else b"\n"
@@ -92,8 +92,7 @@ def draft_mutable_default_repair(source: str, line: int) -> dict[str, Any]:
     if any(byte not in (9, 32) for byte in indent):
         raise ValueError("Unsupported indentation before the function body.")
     name = argument.arg
-    # The original indentation is already present before the insertion offset.
-    block = f"if {name} is None:".encode("utf-8") + newline
+    block = indent + f"if {name} is None:".encode("utf-8") + newline
     block += indent + b"    " + name.encode("utf-8") + b" = " + expression.encode("utf-8") + newline
 
     edits = [
