@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 0.8.0-core
+## Current stage: 0.9.0-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
@@ -16,6 +16,9 @@ No hosted AI model, model API, or third-party inference endpoint is used.
 - Read-only Python code inspector using the standard-library AST parser.
 - Rule-based conversion of syntax/read errors into persistent, human-reviewable
   improvement proposals in the existing SQLite approval queue.
+- Read-only candidate snapshot validation: strict path allowlist, existing-file checks,
+  file/count/size limits and Python AST syntax validation; passing candidates enter
+  the human approval queue without being applied or executed.
 - Standard-library tests plus an optional PyTorch smoke test for training and generation.
 
 ### Honest capability boundary
@@ -27,7 +30,9 @@ No model has been trained on a real user corpus yet. No hosted inference,
 unreviewed scraping or autonomous code execution is enabled.
 The code inspector performs static syntax/structure analysis only. Improvement
 proposals are generated from simple parser findings, not autonomous semantic
-reasoning. No source file is changed by this workflow.
+reasoning. No source file is changed by these workflows. Candidate validation is static syntax
+checking only; it does not prove correctness, run tests against the candidate, or
+provide a fully isolated execution sandbox.
 
 ### Code inspection and improvement review
     python main.py inspect-code
@@ -37,6 +42,14 @@ reasoning. No source file is changed by this workflow.
 The review command scans allowlisted Python files and saves any syntax/read-error
 proposals into SQLite approvals. It never applies a patch or runs inspected code.
 Every proposal is marked as requiring human approval.
+
+### Candidate code review
+    python main.py validate-candidate path/to/candidate.json
+
+The JSON input must contain a `files` object mapping existing allowlisted Python
+paths to complete proposed file contents. Only syntactically valid candidates are
+queued for human approval. The candidate is not applied or executed. Review and test
+it separately before any human-approved branch change.
 
 ### Dataset safeguards
 Public accessibility is not permission to train. Each record must identify its
@@ -49,7 +62,7 @@ JSONL splits. Tiny test datasets validate code only, not language quality.
 2. Improve Sinhala segmentation beyond Unicode code points.
 3. Train larger models only when lawful data and suitable compute are available.
 4. Evaluate generation quality, memorization, bias and safety before inference.
-5. Add isolated patch testing and explicit human approval before any source edit.
+5. Add isolated candidate test execution and explicit human approval before any source edit.
 
 ### Run
     python -m unittest discover -s tests -v

@@ -8,6 +8,7 @@ from app.tokenizer import SinhalaTokenizer
 from app.language_model import BigramLanguageModel, train_and_evaluate
 from app.code_inspector import inspect_project
 from app.self_improvement import build_improvement_proposals, save_improvement_proposals
+from app.patch_review import validate_candidate_changes, save_candidate_for_approval
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -50,6 +51,8 @@ def main():
     review=sub.add_parser("review-code",help="Inspect code and queue human-reviewed improvement proposals")
     review.add_argument("--root",default=".")
     review.add_argument("--output",default=None,help="Optional JSON proposal report output path")
+    patch=sub.add_parser("validate-candidate",help="Statically validate candidate Python files and queue for human approval")
+    patch.add_argument("input",help="JSON file containing a files object with path-to-source entries")
     args=parser.parse_args()
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
@@ -88,6 +91,16 @@ def main():
             output_path.parent.mkdir(parents=True,exist_ok=True)
             output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
+        raise SystemExit(0 if report["status"]=="passed" else 1)
+    if args.command=="validate-candidate":
+        payload=json.loads(Path(args.input).read_text(encoding="utf-8"))
+        changes=payload.get("files") if isinstance(payload,dict) else None
+        report=validate_candidate_changes(changes, ".")
+        approval_id=None
+        if report["status"]=="passed":
+            approval_id=save_candidate_for_approval(Memory(DATABASE_PATH),changes,report)
+        result={**report,"approval_id":approval_id}
+        print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if report["status"]=="passed" else 1)
     if args.command=="review-code":
         report=inspect_project(args.root)
