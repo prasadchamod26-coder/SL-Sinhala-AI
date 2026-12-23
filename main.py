@@ -6,6 +6,7 @@ from app.dataset import load_jsonl, prepare_corpus, validate_records
 from app.memory import Memory
 from app.tokenizer import SinhalaTokenizer
 from app.language_model import BigramLanguageModel, train_and_evaluate
+from app.code_inspector import inspect_project
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -42,6 +43,9 @@ def main():
     generate.add_argument("--temperature",type=float,default=0.8)
     generate.add_argument("--top-k",type=int,default=20)
     generate.add_argument("--seed",type=int,default=42)
+    inspect=sub.add_parser("inspect-code",help="Read-only static inventory of project Python code")
+    inspect.add_argument("--root",default=".")
+    inspect.add_argument("--output",default=None,help="Optional JSON report output path")
     args=parser.parse_args()
     if args.command=="validate-corpus":
         rows,parse_errors=load_jsonl(Path(args.input)); result=validate_records(rows)
@@ -72,6 +76,15 @@ def main():
         from app.neural_model import generate_text
         print(generate_text(args.model_dir,args.prompt,args.max_new_tokens,args.temperature,args.top_k,args.seed))
         return
+    if args.command=="inspect-code":
+        report=inspect_project(args.root)
+        rendered=json.dumps(report,ensure_ascii=False,indent=2)
+        if args.output:
+            output_path=Path(args.output)
+            output_path.parent.mkdir(parents=True,exist_ok=True)
+            output_path.write_text(rendered+"\n",encoding="utf-8")
+        print(rendered)
+        raise SystemExit(0 if report["status"]=="passed" else 1)
     run_chat()
 
 if __name__=="__main__": main()

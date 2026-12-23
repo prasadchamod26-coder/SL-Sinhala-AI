@@ -1,6 +1,6 @@
 # SL Sinhala AI — Independent Core
 
-## Current stage: 0.6.1-core
+## Current stage: 0.7.0-core
 
 No hosted AI model, model API, or third-party inference endpoint is used.
 
@@ -13,6 +13,8 @@ No hosted AI model, model API, or third-party inference endpoint is used.
 - Statistical character-bigram baseline with held-out perplexity metrics.
 - Optional PyTorch character-level GRU model with embedding, recurrent layer,
   training loop, gradient clipping, saved checkpoint, held-out metrics, and local prompt continuation generation.
+- Read-only Python code inspector using the standard-library AST parser. It inventories
+  allowlisted source files, imports, classes, functions, line ranges and syntax errors.
 - Standard-library tests plus an optional PyTorch smoke test for training and generation.
 
 ### Honest capability boundary
@@ -22,6 +24,8 @@ understanding, instruction following, factual knowledge or safe dialogue.
 The tokenizer uses Unicode code points, not full grapheme clusters or subwords.
 No model has been trained on a real user corpus yet. No hosted inference,
 unreviewed scraping or autonomous code execution is enabled.
+The code inspector performs static syntax/structure analysis only: it does not
+understand program intent, run inspected code, repair files or approve changes.
 
 ### Dataset safeguards
 Public accessibility is not permission to train. Each record must identify its
@@ -29,12 +33,19 @@ source and approved rights basis, be marked si-LK, meet a human quality threshol
 and pass privacy review. Training requires non-empty train, validation and test
 JSONL splits. Tiny test datasets validate code only, not language quality.
 
+### Code inspection
+    python main.py inspect-code
+    python main.py inspect-code --root . --output reports/code-inspection.json
+
+Only main.py and Python files under app/, config/ and tests/ are inspected.
+The report is read-only. Generated or modified code is not executed.
+
 ### Next stages
 1. Assemble a lawful, human-reviewed Sinhala corpus with provenance.
 2. Improve Sinhala segmentation beyond Unicode code points.
 3. Train larger models only when lawful data and suitable compute are available.
 4. Evaluate generation quality, memorization, bias and safety before inference.
-5. Add sandboxed research/build tools with human approval for external actions.
+5. Add reviewable code-change proposals, isolated tests and explicit human approval.
 
 ### Run
     python -m unittest discover -s tests -v
