@@ -523,8 +523,6 @@ class MainActivity : Activity() {
                         val corrected = correction.text.toString().trim()
                         if (corrected.isNotEmpty()) {
                             learningCore.recordFeedback(question, answer, corrected, false)
-                            bad.text = "✓ නිවැරදි කිරීම සුරැකුවා"
-                            bad.isEnabled = false
                             Toast.makeText(this@MainActivity, "නිවැරදි උදාහරණය සුරැකුවා.", Toast.LENGTH_SHORT).show()
                         } else {
                             Toast.makeText(this@MainActivity, "නිවැරදි පිළිතුර ලියන්න.", Toast.LENGTH_SHORT).show()
