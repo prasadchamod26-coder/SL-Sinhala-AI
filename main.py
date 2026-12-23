@@ -12,6 +12,7 @@ from app.repair_planner import build_repair_plans, save_repair_plans
 from app.self_improvement import build_improvement_proposals, save_improvement_proposals
 from app.patch_review import validate_candidate_changes, save_candidate_for_approval
 from app.patch_generator import build_candidate_bundle, save_candidate_bundle
+from app.code_drafter import draft_mutable_default_repair
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -61,6 +62,11 @@ def main():
     review=sub.add_parser("review-code",help="Inspect code and queue human-reviewed improvement proposals")
     review.add_argument("--root",default=".")
     review.add_argument("--output",default=None,help="Optional JSON proposal report output path")
+    draft=sub.add_parser("draft-repair",help="Draft a narrow mutable-default candidate for human review only")
+    draft.add_argument("path",help="Existing Python source path inside the project")
+    draft.add_argument("--line",type=int,required=True,help="Function definition line reported by static inspection")
+    draft.add_argument("--root",default=".")
+    draft.add_argument("--output",default="reports/mutable-default-candidate.json")
     package=sub.add_parser("package-candidate",help="Package supplied candidate source into a reviewable diff bundle")
     package.add_argument("input",help="JSON file containing a files object with full candidate source")
     package.add_argument("--root",default=".")
@@ -135,6 +141,25 @@ def main():
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
             output_path.write_text(rendered+"\\n",encoding="utf-8")
+        print(rendered)
+        return
+    if args.command=="draft-repair":
+        root=Path(args.root).resolve()
+        target=(root/args.path).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError:
+            raise SystemExit("Target must remain inside the project root.")
+        if not target.is_file() or target.is_symlink():
+            raise SystemExit("Target must be an existing regular source file.")
+        source=target.read_text(encoding="utf-8")
+        draft_result=draft_mutable_default_repair(source,args.line)
+        bundle=build_candidate_bundle({args.path:draft_result["candidate_source"]},root)
+        bundle["draft"]= {key:value for key,value in draft_result.items() if key!="candidate_source"}
+        bundle["draft"]["candidate_source_included_in_bundle"]=True
+        rendered=json.dumps(bundle,ensure_ascii=False,indent=2)
+        output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
+        output_path.write_text(rendered+"\\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="package-candidate":
