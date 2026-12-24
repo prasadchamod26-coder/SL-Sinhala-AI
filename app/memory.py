@@ -4,6 +4,7 @@ Only local SQLite is used. No hosted model or external inference is called.
 """
 import json
 import sqlite3
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -83,6 +84,56 @@ class Memory:
                 (limit,),
             ).fetchall()
         return [dict(row) for row in rows]
+
+
+    @staticmethod
+    def _search_terms(value: str) -> set[str]:
+        """Tokenize Unicode words without external NLP dependencies."""
+        terms = set()
+        current = []
+        for char in value.lower():
+            category = unicodedata.category(char)
+            if category[0] in {"L", "N", "M"}:
+                current.append(char)
+            elif current:
+                token = "".join(current).strip()
+                if len(token) > 1:
+                    terms.add(token)
+                current = []
+        if current:
+            token = "".join(current).strip()
+            if len(token) > 1:
+                terms.add(token)
+        return terms
+
+    def search_memories(self, query: str, limit: int = 5):
+        """Return recent memories ranked by transparent Unicode token overlap."""
+        if not isinstance(query, str):
+            raise TypeError("query must be a string")
+        query_terms = self._search_terms(query)
+        if not query_terms:
+            return []
+        limit = max(1, min(int(limit), 20))
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT id, category, content, created_at FROM memories ORDER BY id DESC LIMIT 1000"
+            ).fetchall()
+        ranked = []
+        normalized_query = " ".join(query.lower().split())
+        for row in rows:
+            item = dict(row)
+            memory_terms = self._search_terms(item["content"])
+            overlap = query_terms.intersection(memory_terms)
+            if not overlap:
+                continue
+            score = len(overlap) / len(query_terms)
+            if normalized_query and normalized_query in item["content"].lower():
+                score += 1.0
+            if score >= 0.25:
+                item["relevance"] = round(score, 4)
+                ranked.append(item)
+        ranked.sort(key=lambda item: (item["relevance"], item["id"]), reverse=True)
+        return ranked[:limit]
 
     def create_goal(self, title: str, description: str):
         now = utc_now()
