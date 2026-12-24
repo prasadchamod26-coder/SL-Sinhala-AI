@@ -28,7 +28,7 @@ class GmailGatewayTests(unittest.TestCase):
                    "to": "owner@example.org", "subject": "Permission",
                    "body": "Please confirm permission.", "approved_by": "owner",
                    "approved_at": "2026-12-24T10:00:00+05:30"}
-        canonical = "\n".join((payload["to"].lower(), payload["subject"], payload["body"]))
+        canonical = "\n".join((payload["source_id"], payload["to"].lower(), payload["subject"], payload["body"]))
         payload["message_sha256"] = hashlib.sha256(canonical.encode()).hexdigest()
         self.assertTrue(validate_send_approval(payload))
         payload["body"] = "Changed after approval."
