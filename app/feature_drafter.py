@@ -49,6 +49,73 @@ def count_words(value: str) -> int:
 }
 
 
+_FORBIDDEN_NODE_NAMES = {
+    "AsyncFunctionDef", "AsyncFor", "AsyncWith", "Await", "ClassDef",
+    "Delete", "Global", "Lambda", "Nonlocal", "Try", "While", "With",
+    "Yield", "YieldFrom", "NamedExpr",
+}
+_BLOCKED_CALL_NAMES = {
+    "__import__", "compile", "eval", "exec", "execfile", "getattr",
+    "globals", "input", "locals", "open", "setattr", "vars",
+}
+_ALLOWED_CALL_NAMES = {
+    "bool", "float", "int", "isinstance", "len", "max", "min",
+    "str", "TypeError", "ValueError",
+}
+_ALLOWED_METHOD_CALLS = {"join", "lower", "split", "strip"}
+_ALLOWED_IMPORTS = {"slugify": {"re"}}
+
+
+def validate_feature_source(source: str, expected_name: str) -> dict[str, Any]:
+    """Statically review a candidate without importing or executing it."""
+    try:
+        tree = ast.parse(source, filename=f"{expected_name}.py")
+    except (SyntaxError, TypeError, ValueError) as exc:
+        return {"passed": False, "findings": [f"syntax_error: {type(exc).__name__}"]}
+
+    findings: list[str] = []
+    top_level_functions = [
+        node.name for node in tree.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    ]
+    if top_level_functions != [expected_name]:
+        findings.append("unexpected_top_level_functions")
+
+    for node in ast.walk(tree):
+        if type(node).__name__ in _FORBIDDEN_NODE_NAMES:
+            findings.append(f"forbidden_construct: {type(node).__name__}")
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            if isinstance(node, ast.ImportFrom):
+                findings.append("relative_or_from_import_not_allowed")
+            else:
+                for alias in node.names:
+                    if alias.name not in _ALLOWED_IMPORTS.get(expected_name, set()):
+                        findings.append(f"import_not_allowed: {alias.name}")
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name):
+                call_name = node.func.id
+                if call_name in _BLOCKED_CALL_NAMES:
+                    findings.append(f"blocked_call: {call_name}")
+                elif call_name not in _ALLOWED_CALL_NAMES:
+                    findings.append(f"call_not_allowlisted: {call_name}")
+            elif isinstance(node.func, ast.Attribute):
+                attribute = node.func.attr
+                is_re_sub = (
+                    expected_name == "slugify"
+                    and attribute == "sub"
+                    and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id == "re"
+                )
+                if attribute in _BLOCKED_CALL_NAMES:
+                    findings.append(f"blocked_call: {attribute}")
+                elif not is_re_sub and attribute not in _ALLOWED_METHOD_CALLS:
+                    findings.append(f"method_not_allowlisted: {attribute}")
+            else:
+                findings.append("dynamic_call_not_allowed")
+
+    unique_findings = sorted(set(findings))
+    return {"passed": not unique_findings, "findings": unique_findings}
+
+
 def build_feature_draft(feature_name: str) -> dict[str, Any]:
     """Build a syntax-checked source snapshot from a fixed allowlist."""
     if not isinstance(feature_name, str):
@@ -58,7 +125,9 @@ def build_feature_draft(feature_name: str) -> dict[str, Any]:
     if name not in FEATURE_TEMPLATES:
         raise ValueError("Unsupported feature. Choose one of: " + ", ".join(sorted(FEATURE_TEMPLATES)))
     source = FEATURE_TEMPLATES[name]
-    ast.parse(source, filename=f"{name}.py")
+    review = validate_feature_source(source, name)
+    if not review["passed"]:
+        raise ValueError("Feature template failed static safety review: " + "; ".join(review["findings"]))
     return {
         "feature_name": name,
         "target_path": f"app/generated_features/{name}.py",
@@ -66,6 +135,8 @@ def build_feature_draft(feature_name: str) -> dict[str, Any]:
         "candidate_source": source,
         "candidate_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
         "syntax_check": "passed",
+        "ast_safety_check": "passed",
+        "safety_findings": review["findings"],
         "source_file_created": False,
         "candidate_executed": False,
         "candidate_applied": False,
