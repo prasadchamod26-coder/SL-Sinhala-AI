@@ -110,6 +110,21 @@ class SeedAgent:
             "හෝ යෙදවීම කළේ නැහැ. මිනිස් සමාලෝචනය අවශ්‍යයි."
         )
 
+    def _memory_search_reply(self, query: str):
+        if not query.strip():
+            return "මතකයෙන් සෙවීමට 'මතකයෙන් සොයන්න: [මාතෘකාව]' ලෙස ලියන්න."
+        matches = self.memory.search_memories(query, limit=5)
+        if not matches:
+            return "මෙම මාතෘකාවට ගැළපෙන සුරැකි මතකයක් හමු වුණේ නැහැ."
+        lines = ["අදාළ සුරැකි මතක:"]
+        for index, item in enumerate(matches, 1):
+            lines.append(
+                f"{index}. [{item['category']}] {item['content']} "
+                f"(ගැළපීම: {item['relevance']:.0%})"
+            )
+        lines.append("සටහන: මෙය වචන-ගැළපීම මත පදනම් වූ සෙවීමක් මිස අර්ථමය අවබෝධයක් නොවේ.")
+        return "\n".join(lines)
+
     def _status_reply(self):
         return (
             "සිංහල දත්ත ස්වයංක්‍රීයකරණයේ ප්‍රගතිය: 15%\n"
@@ -214,7 +229,19 @@ class SeedAgent:
                 return "සැලැස්මක් සෑදීමට 'සැලසුම්: [ඔබගේ ඉලක්කය]' ලෙස ලියන්න."
             return self.plan_goal(goal)
 
+        matches = self.memory.search_memories(cleaned, limit=3)
         self.memory.remember("observation", cleaned)
+        if matches:
+            lines = ["මෙයට සම්බන්ධ පැරණි මතක කිහිපයක් හමු වුණා:"]
+            lines.extend(
+                f"- [{item['category']}] {item['content']}"
+                for item in matches
+            )
+            lines.append(
+                "මෙය වචන-ගැළපීම පමණයි; මට තවම පුළුල් භාෂා අවබෝධයෙන් "
+                "ඔබගේ ප්‍රශ්නයට පිළිතුරු සැකසිය නොහැක."
+            )
+            return "\n".join(lines)
         return (
             "ඔබගේ පණිවිඩය දේශීය මතකයට සුරැකුවා.\n"
             "මට තවම මේ ප්‍රශ්නයේ අර්ථය පුළුල් භාෂා අවබෝධයකින් විශ්ලේෂණය කළ නොහැක. "
