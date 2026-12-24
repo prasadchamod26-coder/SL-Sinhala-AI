@@ -16,7 +16,7 @@ NONCOMMERCIAL_MARKERS = ("non-commercial", "noncommercial", "cc-by-nc", "nc-sa")
 MIXED_MARKERS = ("mixed", "component")
 UNKNOWN_MARKERS = ("unknown", "not_declared", "not_verified", "not_found", "not_confirmed")
 CONTRACT_MARKERS = ("restricted_agreement", "contract", "subscription")
-ITEM_MARKERS = ("item_specific", "per_item", "item-level")
+ITEM_MARKERS = ("item_specific", "item_level", "per_item", "item-level")
 DERIVED_MARKERS = ("derived", "re-upload", "reupload", "aggregate", "upstream", "third-party")
 SHARE_ALIKE_MARKERS = ("share_alike", "share-alike", "cc-by-sa")
 
