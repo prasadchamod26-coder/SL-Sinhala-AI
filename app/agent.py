@@ -4,11 +4,13 @@ from app.memory import Memory
 from app.planner import GoalPlanner
 from app.policy import check_request
 from app.self_improvement import review_capabilities
+from app.self_code_writer import write_self_code_drafts
 
 
 class SeedAgent:
-    def __init__(self, memory: Memory):
+    def __init__(self, memory: Memory, project_root: str = "."):
         self.memory = memory
+        self.project_root = project_root
         self.planner = GoalPlanner()
         self._seed_goals_if_missing()
 
@@ -53,6 +55,29 @@ class SeedAgent:
             "Used the local, deterministic GoalPlanner; no external model was called.",
         )
         return self.planner.summarize(goal_text, tasks)
+
+    def _self_code_reply(self):
+        result = write_self_code_drafts(self.project_root)
+        if result["candidate_bundle_count"]:
+            detail = (
+                f"දැනට සහාය දක්වන දෝෂ සඳහා candidate code bundle "
+                f"{result['candidate_bundle_count']}ක් සකස් කළා."
+            )
+        else:
+            detail = (
+                "දැනට ස්වයංක්‍රීයව code draft කළ හැකි සහාය දක්වන දෝෂයක් "
+                "හමු වුණේ නැහැ."
+            )
+        return (
+            "මම මගේ Python ව්‍යාපෘති කේතය ස්ථිතිකව පරීක්ෂා කර candidate code සකස් කළා.\n"
+            f"{detail}\n"
+            f"වාර්තාව: {result['report_path']}\n"
+            "සීමාව: දැනට mutable list/dict/set default දෝෂයට පමණක් ස්වයංක්‍රීය "
+            "repair template එකක් තිබෙනවා; අලුත් ඕනෑම feature එකක් තනිවම ලිවීම "
+            "තවම කළ නොහැකියි.\n"
+            "ආරක්ෂාව: මුල් source files වෙනස් කළේ නැහැ; candidate code ධාවනය "
+            "හෝ යෙදවීම කළේ නැහැ. මිනිස් සමාලෝචනය අවශ්‍යයි."
+        )
 
     def _status_reply(self):
         return (
@@ -119,6 +144,13 @@ class SeedAgent:
                 "තවම මට සාමාන්‍ය ප්‍රශ්නවලට පුළුල් දැනුමෙන් පිළිතුරු දීමට හෝ "
                 "ස්වාධීනව නව කරුණු තේරුම් ගැනීමට හැකියාව නැහැ."
             )
+
+        if any(term in lowered for term in (
+            "මගේ code", "මගේ කේත", "code ලිය", "කේතය ලිය",
+            "කේතය වැඩිදියුණු", "තමන්ගේ code", "write code",
+            "write your own code", "self-write-code",
+        )):
+            return self._self_code_reply()
 
         if any(term in lowered for term in (
             "self learning", "self-learning", "ස්වයං ඉගෙන", "ස්වයං-ඉගෙන",
