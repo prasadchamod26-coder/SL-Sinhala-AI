@@ -1,8 +1,6 @@
 """Least-privilege Gmail bridge for Stage 3.
-
-The scheduled worker may read and label approval replies and create drafts.
-It never sends a message automatically. Sending requires an interactive,
-per-message confirmation by the project owner.
+Scheduled runs can create drafts and monitor replies. Sending is never automated:
+one message requires a content-bound approval and a live interactive confirmation.
 """
 import base64
 import hashlib
@@ -27,8 +25,10 @@ POSITIVE = (
     r"\bexplicitly permit\b",
     r"\bauthori[sz]e (?:you|sl[- ]sinhala[- ]ai)\b",
 )
-NEGATIVE = (r"\bdo not permit\b", r"\bnot authorised\b", r"\bnot authorized\b",
-            r"\bpermission denied\b", r"\bno permission\b")
+NEGATIVE = (
+    r"\bdo not permit\b", r"\bnot authorised\b", r"\bnot authorized\b",
+    r"\bpermission denied\b", r"\bno permission\b",
+)
 COMMERCIAL = r"\bcommercial\b"
 AI_TRAINING = r"\b(?:ai|artificial intelligence) training\b"
 RESOURCE = r"\b(?:dataset|corpus|resource|materials?)\b"
@@ -87,17 +87,28 @@ def _headers(message):
             for item in message.get("payload", {}).get("headers", [])}
 
 
-def _has_attachment(payload):\n    if not isinstance(payload, dict):\n        return False\n    if payload.get("filename"):\n        return True\n    return any(_has_attachment(part) for part in payload.get("parts", []))\n\n\ndef _decode_body(payload):
+def _has_attachment(payload):
+    if not isinstance(payload, dict):
+        return False
+    if payload.get("filename"):
+        return True
+    return any(_has_attachment(part) for part in payload.get("parts", []))
+
+
+def _decode_body(payload):
     chunks = []
+
     def walk(part):
         data = part.get("body", {}).get("data")
         if data:
             try:
-                chunks.append(base64.urlsafe_b64decode(data + "=" * (-len(data) % 4)).decode("utf-8", "replace"))
+                decoded = base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
+                chunks.append(decoded.decode("utf-8", "replace"))
             except (ValueError, TypeError):
                 pass
         for child in part.get("parts", []):
             walk(child)
+
     walk(payload or {})
     return "\n".join(chunks)
 
@@ -121,11 +132,13 @@ def classify_permission_reply(body):
 
 
 def validate_send_approval(payload):
-    """Validate exact message binding; caller must still obtain live typed confirmation."""
+    """Bind approval to one exact email; live owner confirmation is still mandatory."""
     if not isinstance(payload, dict) or payload.get("schema_version") != 1:
         return False
-    required = ("source_id", "to", "subject", "body", "approved_by", "approved_at", "message_sha256")
-    if any(not isinstance(payload.get(key), str) or not payload[key].strip() for key in required):
+    required = ("source_id", "to", "subject", "body", "approved_by",
+                "approved_at", "message_sha256")
+    if any(not isinstance(payload.get(key), str) or not payload[key].strip()
+           for key in required):
         return False
     if payload.get("decision") != "approve_send_one_message":
         return False
@@ -158,7 +171,8 @@ def create_verified_contact_drafts(registry_path="data/research/source-registry.
             continue
         msg = EmailMessage()
         msg["To"] = email
-        msg["Subject"] = "Permission inquiry: %s for SL-Sinhala-AI" % (row.get("title") or "Sinhala resource")
+        msg["Subject"] = "Permission inquiry: %s for SL-Sinhala-AI" % (
+            row.get("title") or "Sinhala resource")
         msg.set_content(
             "Hello,\n\nI am developing SL-Sinhala-AI, an independent Sinhala-language AI project. "
             "Please confirm whether you own or control the rights to this exact resource and whether "
@@ -169,11 +183,16 @@ def create_verified_contact_drafts(registry_path="data/research/source-registry.
         )
         raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii").rstrip("=")
         draft = _api(token, "/drafts", "POST", {"message": {"raw": raw}})
-        created.append({"source_id": row.get("source_id") or row.get("url"),
-                        "draft_id": draft.get("id"), "thread_id": draft.get("message", {}).get("threadId"),
-                        "to": email, "status": "draft_created_not_sent"})
-    result = {"status": "completed", "drafts_created": len(created), "emails_sent": 0,
-              "drafts": created, "notice": "Drafts only. No email was sent."}
+        created.append({
+            "source_id": row.get("source_id") or row.get("url"),
+            "draft_id": draft.get("id"),
+            "thread_id": draft.get("message", {}).get("threadId"),
+            "to": email,
+            "status": "draft_created_not_sent",
+        })
+    result = {"status": "completed", "drafts_created": len(created),
+              "emails_sent": 0, "drafts": created,
+              "notice": "Drafts only. No email was sent."}
     _write_report(report_path, result)
     return result
 
@@ -186,7 +205,8 @@ def _write_report(path, payload):
     temporary = target.with_name(target.name + ".tmp")
     if temporary.is_symlink():
         raise ValueError("refusing symlink temporary report")
-    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8")
     temporary.replace(target)
 
 
@@ -198,8 +218,11 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
     labels = {x.get("name"): x.get("id") for x in label_result.get("labels", [])}
     label_id = labels.get(PROCESSED_LABEL)
     if not label_id:
-        created = _api(token, "/labels", "POST", {"name": PROCESSED_LABEL,
-            "labelListVisibility": "labelShow", "messageListVisibility": "show"})
+        created = _api(token, "/labels", "POST", {
+            "name": PROCESSED_LABEL,
+            "labelListVisibility": "labelShow",
+            "messageListVisibility": "show",
+        })
         label_id = created["id"]
     thread_map = {}
     map_file = Path(map_path)
@@ -211,7 +234,8 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
                 item = json.loads(line)
                 if item.get("thread_id") and item.get("source_id"):
                     thread_map[item["thread_id"]] = item
-    query = "in:anywhere newer_than:180d -label:" + PROCESSED_LABEL + " {permission SL-Sinhala-AI}"\n    listing = _api(token, "/messages?q=" + quote(query, safe=""))
+    query = "in:anywhere newer_than:180d -label:" + PROCESSED_LABEL + " {permission SL-Sinhala-AI}"
+    listing = _api(token, "/messages?q=" + quote(query, safe=""))
     results = []
     for item in listing.get("messages", [])[:100]:
         message = _api(token, "/messages/" + item["id"] + "?format=full")
@@ -219,36 +243,59 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
         thread = message.get("threadId", "")
         mapping = thread_map.get(thread)
         body = _decode_body(message.get("payload", {}))
-        sender_match = bool(mapping and headers.get("from", "").lower().find(mapping.get("to", "").lower()) >= 0)
+        sender = headers.get("from", "").lower()
+        expected_sender = mapping.get("to", "").lower() if mapping else ""
+        sender_match = bool(mapping and expected_sender and expected_sender in sender)
         classification = classify_permission_reply(body)
         results.append({
-            "message_id": message.get("id"), "thread_id": thread,
+            "message_id": message.get("id"),
+            "thread_id": thread,
             "source_id": mapping.get("source_id") if mapping else None,
-            "from": headers.get("from", ""), "subject": headers.get("subject", ""),
+            "from": headers.get("from", ""),
+            "subject": headers.get("subject", ""),
             "internal_date": message.get("internalDate"),
             "matched_known_request_thread": bool(mapping),
             "sender_matches_requested_contact": sender_match,
             "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
             **classification,
-            "status": "pending_human_evidence_review" if sender_match else "unmatched_or_unverified_sender",
+            "status": "pending_human_evidence_review" if sender_match
+                      else "unmatched_or_unverified_sender",
             "attachments_present": _has_attachment(message.get("payload", {})),
         })
-        _api(token, "/messages/" + item["id"] + "/modify", "POST", {"addLabelIds": [label_id]})
-    result = {"status": "completed", "messages_checked": len(results),
-              "candidate_replies": results, "permission_approvals_granted": 0,
-              "notice": "Email headers and wording are signals only. Open the original Gmail thread and verify authority, exact resource, licence, privacy basis and attachments with a human reviewer."}
+        _api(token, "/messages/" + item["id"] + "/modify", "POST",
+             {"addLabelIds": [label_id]})
+    result = {
+        "status": "completed",
+        "messages_checked": len(results),
+        "candidate_replies": results,
+        "permission_approvals_granted": 0,
+        "notice": "Email headers and wording are signals only. Open the original Gmail thread and verify authority, exact resource, licence, privacy basis and attachments with a human reviewer.",
+    }
     _write_report(report_path, result)
     return result
 
 
 def send_one_approved_message(approval_path):
-    """Send exactly one message after a per-message approval record and live owner confirmation."""
+    """Send exactly one message after a content-bound approval and live confirmation."""
     target = Path(approval_path)
     if target.is_symlink() or not target.is_file():
         raise ValueError("approval file must be a regular file")
     approval = json.loads(target.read_text(encoding="utf-8"))
     if not validate_send_approval(approval):
         raise ValueError("message approval is invalid or does not match the exact email content")
+    registry_path = Path("data/research/source-registry.jsonl")
+    if registry_path.is_symlink() or not registry_path.is_file():
+        raise ValueError("source registry missing; cannot verify approved recipient")
+    matching = []
+    for line in registry_path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            row = json.loads(line)
+            if (row.get("source_id") or row.get("url")) == approval["source_id"]:
+                matching.append(row)
+    if len(matching) != 1 or matching[0].get("contact_verified_by_human") is not True:
+        raise ValueError("source contact is not uniquely verified by a human")
+    if matching[0].get("contact_email", "").lower() != approval["to"].lower():
+        raise ValueError("approved recipient does not match the human-verified source contact")
     if not sys.stdin.isatty():
         raise RuntimeError("sending requires an interactive terminal and live owner confirmation")
     expected = "SEND " + approval["message_sha256"][:12]
@@ -264,8 +311,22 @@ def send_one_approved_message(approval_path):
     msg.set_content(approval["body"])
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii").rstrip("=")
     sent = _api(token, "/messages/send", "POST", {"raw": raw})
+    thread_id = sent.get("threadId")
+    if thread_id:
+        map_path = Path("data/approvals/outbound-message-map.jsonl")
+        if map_path.is_symlink():
+            raise ValueError("refusing symlink outbound message map")
+        map_path.parent.mkdir(parents=True, exist_ok=True)
+        entry = {
+            "thread_id": thread_id, "source_id": approval["source_id"],
+            "to": approval["to"], "subject": approval["subject"],
+            "message_id": sent.get("id"),
+            "sent_at": datetime.now(timezone.utc).isoformat(),
+        }
+        with map_path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return {"status": "sent", "message_id": sent.get("id"),
-            "thread_id": sent.get("threadId"), "recipient": approval["to"]}
+            "thread_id": thread_id, "recipient": approval["to"]}
 
 
 def main():
