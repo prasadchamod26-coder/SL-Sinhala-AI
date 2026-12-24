@@ -34,6 +34,34 @@ class DatasetTests(unittest.TestCase):
     def test_split_ratios_are_validated(self):
         with self.assertRaises(ValueError): split_records([],train=.9,validation=.2)
 
+    def test_existing_dataset_split_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder); source=root/"input.jsonl"; output=root/"prepared"
+            source.write_text(json.dumps(sample(),ensure_ascii=False)+"\n",encoding="utf-8")
+            output.mkdir()
+            existing=output/"train.jsonl"
+            existing.write_text("preserve existing training data\n",encoding="utf-8")
+            report=prepare_corpus(source,output)
+            self.assertEqual(report["status"],"blocked")
+            self.assertEqual(existing.read_text(encoding="utf-8"),"preserve existing training data\n")
+            self.assertFalse((output/"validation.jsonl").exists())
+            self.assertFalse((output/"test.jsonl").exists())
+            self.assertFalse((output/"validation_report.json").exists())
+
+    def test_existing_validation_report_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder); source=root/"input.jsonl"; output=root/"prepared"
+            source.write_text(json.dumps(sample(),ensure_ascii=False)+"\n",encoding="utf-8")
+            output.mkdir()
+            existing=output/"validation_report.json"
+            existing.write_text("preserve prior report\n",encoding="utf-8")
+            report=prepare_corpus(source,output)
+            self.assertEqual(report["status"],"blocked")
+            self.assertEqual(existing.read_text(encoding="utf-8"),"preserve prior report\n")
+            self.assertFalse((output/"train.jsonl").exists())
+            self.assertFalse((output/"validation.jsonl").exists())
+            self.assertFalse((output/"test.jsonl").exists())
+
     def test_invalid_input_writes_no_splits(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder); source=root/"input.jsonl"

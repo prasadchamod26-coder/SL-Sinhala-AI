@@ -92,11 +92,41 @@ def prepare_corpus(input_path,output_dir):
         report["status"]="rejected"; report["note"]="No dataset splits written: validation errors found."
         report.pop("valid_records",None); return report
     splits=split_records(report["valid_records"]); out=Path(output_dir); out.mkdir(parents=True,exist_ok=True)
-    for name,items in splits.items():
-        with (out/f"{name}.jsonl").open("w",encoding="utf-8",newline="\n") as stream:
-            for item in items: stream.write(json.dumps(item,ensure_ascii=False,sort_keys=True)+"\n")
-        report["split_counts"][name]=len(items)
-    report["status"]="passed"; report["note"]="Validated, deduplicated records exported."
-    report.pop("valid_records",None)
-    (out/"validation_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    output_paths={name:out/f"{name}.jsonl" for name in splits}
+    report_path=out/"validation_report.json"
+    existing=[str(path) for path in (*output_paths.values(),report_path) if path.exists()]
+    if existing:
+        report["status"]="blocked"
+        report["note"]="Existing dataset output files were found; refusing to overwrite any data."
+        report["existing_outputs"]=existing
+        report.pop("valid_records",None)
+        return report
+
+    created=[]
+    try:
+        for name,items in splits.items():
+            path=output_paths[name]
+            stream=path.open("x",encoding="utf-8",newline="\n")
+            created.append(path)
+            with stream:
+                for item in items:
+                    stream.write(json.dumps(item,ensure_ascii=False,sort_keys=True)+"\n")
+            report["split_counts"][name]=len(items)
+        report["status"]="passed"; report["note"]="Validated, deduplicated records exported."
+        report.pop("valid_records",None)
+        stream=report_path.open("x",encoding="utf-8")
+        created.append(report_path)
+        with stream:
+            stream.write(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+    except FileExistsError:
+        for path in created:
+            path.unlink(missing_ok=True)
+        report["status"]="blocked"
+        report["note"]="An output file appeared during export; created files were rolled back and no existing data was overwritten."
+        report.pop("valid_records",None)
+        return report
+    except Exception:
+        for path in created:
+            path.unlink(missing_ok=True)
+        raise
     return report
