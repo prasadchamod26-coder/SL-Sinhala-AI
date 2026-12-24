@@ -42,6 +42,8 @@ class NeuralModelTests(unittest.TestCase):
 
             self.assertEqual(result["model_type"], "character_gru")
             self.assertGreaterEqual(result["test"]["perplexity"], 1)
+            self.assertEqual(result["tokenizer_type"], "unicode_grapheme")
+            self.assertIn("unknown_token_rate", result["test"])
             self.assertTrue((root / "model" / "neural_model.pt").exists())
             self.assertTrue((root / "model" / "neural_metrics.json").exists())
 

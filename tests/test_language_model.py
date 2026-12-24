@@ -17,6 +17,8 @@ class BigramModelTests(unittest.TestCase):
         metrics = model.evaluate(["සිංහල භාෂාව"], tokenizer)
         self.assertGreater(metrics["tokens"], 0)
         self.assertGreaterEqual(metrics["perplexity"], 1.0)
+        self.assertIn("unknown_token_rate", metrics)
+        self.assertGreaterEqual(metrics["unknown_token_rate"], 0.0)
 
     def test_save_and_load_preserves_counts(self):
         tokenizer = SinhalaTokenizer.train(["සිංහල"])
@@ -40,6 +42,7 @@ class BigramModelTests(unittest.TestCase):
                 (data / name).write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in records), encoding="utf-8")
             result = train_and_evaluate(data, root / "out")
             self.assertEqual(result["training_records"], 1)
+            self.assertEqual(result["tokenizer_type"], "unicode_grapheme")
             self.assertTrue((root / "out" / "model.json").exists())
             self.assertTrue((root / "out" / "metrics.json").exists())
 

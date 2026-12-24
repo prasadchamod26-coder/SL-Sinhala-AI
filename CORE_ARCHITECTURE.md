@@ -15,7 +15,7 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 - Curated Sinhala source discovery catalog with licence/use restrictions and modality filters; discovery never marks rights as verified or sources as training-ready.
 - Source metadata verification checks canonical licence profiles, commercial-use consistency, HTTPS evidence URL syntax and required restrictions. It is not a legal determination and never approves rights, privacy or training eligibility.
 - Explicit human-reviewed research-to-corpus bridge; web extracts cannot enter training until content review, approved licence, quality score, rights evidence and privacy review are supplied.
-- NFC-normalized Sinhala grapheme-cluster tokenizer baseline (combining marks, virama conjuncts and joiners kept together), with legacy Unicode-codepoint vocabulary loading; character-bigram model and optional GRU next-token experiment.
+- NFC-normalized Sinhala grapheme-cluster tokenizer baseline (combining marks, virama conjuncts and joiners kept together), with explicit legacy Unicode-codepoint mode; bigram and GRU evaluation report held-out unknown-token rates.
 - Read-only Python AST inventory, heuristic risk checks, dependency graph, function call graph and limited data-flow hints.
 - Evidence-backed diagnostic cases and deterministic repair plans.
 - Candidate patch bundle packaging: validates explicitly supplied full-file source, computes SHA-256 base/candidate hashes, creates unified diffs and provides a human review checklist.
@@ -27,7 +27,7 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 ## Honest capability boundary
 The 12-month revenue objective is currently recorded as a persistent goal; it is not an implemented autonomous business capability. The AI does not yet independently discover customers, create and deliver commercial products, collect payments or earn revenue. Any future commercial actions must follow the human-approval policy.
 
-The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. No model has been trained on a real user Sinhala corpus yet. The tokenizer now groups common Sinhala grapheme sequences (combining marks, virama conjuncts and joiners) but is a practical baseline, not a complete UAX #29 implementation or a subword tokenizer.
+The bigram and GRU models are early next-character prediction experiments, not production conversational LLMs. No model has been trained on a real user Sinhala corpus yet. The tokenizer now groups common Sinhala grapheme sequences (combining marks, virama conjuncts and joiners) but is a practical baseline, not a complete UAX #29 implementation or a subword tokenizer. Training/evaluation records tokenizer mode and held-out unknown-token rate so vocabulary coverage problems are visible rather than hidden behind UNK tokens.
 
 Diagnostics and repair plans are static, rule-based aids. They do not prove a root cause or understand program intent. The code graph and data-flow analysis are best-effort AST heuristics with known limitations. A lack of findings does not prove safety.
 
@@ -47,6 +47,9 @@ The candidate patch bundle tool packages complete candidate source and never app
     python main.py verify-sources
     python main.py verify-sources --input reports/sinhala-sources.json --output reports/source-verification.json
     python main.py import-reviewed-research data/web-research/research_records.jsonl data/reviewed-corpus.jsonl
+    python main.py build-tokenizer data/prepared/train.jsonl --tokenizer-type unicode_grapheme
+    python main.py train-model --tokenizer-type unicode_grapheme
+    python main.py train-neural --tokenizer-type unicode_grapheme
     python -m unittest discover -s tests -v
 
 Candidate input format:

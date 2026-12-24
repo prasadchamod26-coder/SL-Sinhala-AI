@@ -4,7 +4,7 @@ from pathlib import Path
 from app.language_model import read_texts
 from app.tokenizer import SinhalaTokenizer
 
-def train_neural_model(data_dir,output_dir,epochs=3,batch_size=16,sequence_length=64,embedding_dim=48,hidden_size=64,learning_rate=0.003,seed=42):
+def train_neural_model(data_dir,output_dir,epochs=3,batch_size=16,sequence_length=64,embedding_dim=48,hidden_size=64,learning_rate=0.003,seed=42,tokenizer_type="unicode_grapheme"):
     try:
         import torch
         from torch import nn
@@ -16,7 +16,7 @@ def train_neural_model(data_dir,output_dir,epochs=3,batch_size=16,sequence_lengt
     device=torch.device("cuda" if torch.cuda.is_available() else "cpu")
     data_dir,output_dir=Path(data_dir),Path(output_dir)
     train=read_texts(data_dir/"train.jsonl"); validation=read_texts(data_dir/"validation.jsonl"); test=read_texts(data_dir/"test.jsonl")
-    tokenizer=SinhalaTokenizer.train(train); pad=tokenizer.pad_id
+    tokenizer=SinhalaTokenizer.train(train,tokenizer_type=tokenizer_type); pad=tokenizer.pad_id
     def examples(texts):
         rows=[]
         for text in texts:
@@ -41,15 +41,19 @@ def train_neural_model(data_dir,output_dir,epochs=3,batch_size=16,sequence_lengt
             h,_=self.gru(self.emb(x)); return self.head(h)
     model=GRU().to(device); optimizer=torch.optim.AdamW(model.parameters(),lr=learning_rate)
     loss_fn=nn.CrossEntropyLoss(ignore_index=pad)
-    def evaluate(rows):
+    def evaluate(rows, texts):
         model.eval(); total=0.; count=0; summed=nn.CrossEntropyLoss(ignore_index=pad,reduction="sum")
+        unknown_tokens=sum(tokenizer.count_unknown_tokens(text) for text in texts)
+        input_tokens=sum(len(tokenizer.encode(text,add_special_tokens=False)) for text in texts)
         with torch.no_grad():
             for x,y in batches(rows):
                 y=y.to(device); logits=model(x.to(device))
                 total+=float(summed(logits.reshape(-1,logits.size(-1)),y.reshape(-1)).item()); count+=int((y!=pad).sum().item())
         if not count: raise ValueError("evaluation split contains no tokens")
         avg=total/count
-        return {"tokens":count,"negative_log_likelihood":total,"average_nll":avg,"perplexity":math.exp(min(avg,700))}
+        return {"tokens":count,"negative_log_likelihood":total,"average_nll":avg,
+                "perplexity":math.exp(min(avg,700)),"unknown_tokens":unknown_tokens,
+                "unknown_token_rate":unknown_tokens/max(input_tokens,1)}
     history=[]
     for epoch in range(epochs):
         model.train(); order=list(range(len(train_rows))); random.Random(seed+epoch).shuffle(order); total=0.; count=0
@@ -58,11 +62,11 @@ def train_neural_model(data_dir,output_dir,epochs=3,batch_size=16,sequence_lengt
             logits=model(x); loss=loss_fn(logits.reshape(-1,logits.size(-1)),y.reshape(-1))
             loss.backward(); nn.utils.clip_grad_norm_(model.parameters(),1.0); optimizer.step()
             n=int((y!=pad).sum().item()); total+=float(loss.item())*n; count+=n
-        history.append({"epoch":epoch+1,"training_average_nll":total/max(count,1),"validation":evaluate(val_rows)})
-    test_metrics=evaluate(test_rows); output_dir.mkdir(parents=True,exist_ok=True); tokenizer.save(output_dir/"vocab.json")
-    config={"format_version":1,"model_type":"character_gru","vocabulary_size":len(tokenizer.tokens),"embedding_dim":embedding_dim,"hidden_size":hidden_size,"sequence_length":sequence_length,"pad_id":pad,"device_used":str(device)}
+        history.append({"epoch":epoch+1,"training_average_nll":total/max(count,1),"validation":evaluate(val_rows,validation)})
+    test_metrics=evaluate(test_rows,test); output_dir.mkdir(parents=True,exist_ok=True); tokenizer.save(output_dir/"vocab.json")
+    config={"format_version":1,"model_type":"character_gru","vocabulary_size":len(tokenizer.tokens),"embedding_dim":embedding_dim,"hidden_size":hidden_size,"sequence_length":sequence_length,"pad_id":pad,"tokenizer_type":tokenizer.tokenizer_type,"device_used":str(device)}
     torch.save({"config":config,"state_dict":model.cpu().state_dict()},output_dir/"neural_model.pt")
-    metrics={"model_type":"character_gru","training_records":len(train),"validation_records":len(validation),"test_records":len(test),"training_examples":len(train_rows),"vocabulary_size":len(tokenizer.tokens),"epochs":epochs,"batch_size":batch_size,"learning_rate":learning_rate,"seed":seed,"history":history,"test":test_metrics,"warning":"Small GRU research baseline; not a production conversational LLM."}
+    metrics={"model_type":"character_gru","training_records":len(train),"validation_records":len(validation),"test_records":len(test),"training_examples":len(train_rows),"vocabulary_size":len(tokenizer.tokens),"tokenizer_type":tokenizer.tokenizer_type,"epochs":epochs,"batch_size":batch_size,"learning_rate":learning_rate,"seed":seed,"history":history,"test":test_metrics,"warning":"Small GRU research baseline; not a production conversational LLM."}
     (output_dir/"neural_metrics.json").write_text(json.dumps(metrics,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     return metrics
 

@@ -48,9 +48,9 @@ def main():
     reviewed.add_argument("output",help="Destination corpus JSONL path")
     check=sub.add_parser("validate-corpus"); check.add_argument("input")
     prep=sub.add_parser("prepare-corpus"); prep.add_argument("input"); prep.add_argument("--output-dir",default="data/prepared")
-    build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1)
+    build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1); build.add_argument("--tokenizer-type",choices=["unicode_grapheme","unicode_codepoint"],default="unicode_grapheme")
     encode=sub.add_parser("tokenize"); encode.add_argument("text"); encode.add_argument("--vocab",default="data/tokenizer/vocab.json")
-    train=sub.add_parser("train-model"); train.add_argument("--data-dir",default="data/prepared"); train.add_argument("--output-dir",default="data/model"); train.add_argument("--alpha",type=float,default=0.1)
+    train=sub.add_parser("train-model"); train.add_argument("--data-dir",default="data/prepared"); train.add_argument("--output-dir",default="data/model"); train.add_argument("--alpha",type=float,default=0.1); train.add_argument("--tokenizer-type",choices=["unicode_grapheme","unicode_codepoint"],default="unicode_grapheme")
     neural=sub.add_parser("train-neural")
     neural.add_argument("--data-dir",default="data/prepared")
     neural.add_argument("--output-dir",default="data/neural-model")
@@ -61,6 +61,7 @@ def main():
     neural.add_argument("--hidden-size",type=int,default=64)
     neural.add_argument("--learning-rate",type=float,default=0.003)
     neural.add_argument("--seed",type=int,default=42)
+    neural.add_argument("--tokenizer-type",choices=["unicode_grapheme","unicode_codepoint"],default="unicode_grapheme")
     generate=sub.add_parser("generate-neural")
     generate.add_argument("--model-dir",default="data/neural-model")
     generate.add_argument("--prompt",required=True)
@@ -133,20 +134,20 @@ def main():
         result=prepare_corpus(Path(args.input),Path(args.output_dir)); print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="passed" else 1)
     if args.command=="build-tokenizer":
-        tokenizer=SinhalaTokenizer.from_jsonl(args.input,args.min_frequency); tokenizer.save(args.vocab_out)
-        print(json.dumps({"status":"passed","vocabulary_size":len(tokenizer.tokens),"vocab_path":args.vocab_out,"tokenizer_type":"unicode_codepoint"},ensure_ascii=False,indent=2))
+        tokenizer=SinhalaTokenizer.from_jsonl(args.input,args.min_frequency,args.tokenizer_type); tokenizer.save(args.vocab_out)
+        print(json.dumps({"status":"passed","vocabulary_size":len(tokenizer.tokens),"vocab_path":args.vocab_out,"tokenizer_type":tokenizer.tokenizer_type},ensure_ascii=False,indent=2))
         return
     if args.command=="tokenize":
         tokenizer=SinhalaTokenizer.load(args.vocab); ids=tokenizer.encode(args.text)
         print(json.dumps({"text":args.text,"token_ids":ids,"decoded":tokenizer.decode(ids)},ensure_ascii=False,indent=2))
         return
     if args.command=="train-model":
-        metrics=train_and_evaluate(args.data_dir,args.output_dir,args.alpha)
+        metrics=train_and_evaluate(args.data_dir,args.output_dir,args.alpha,args.tokenizer_type)
         print(json.dumps(metrics,ensure_ascii=False,indent=2))
         return
     if args.command=="train-neural":
         from app.neural_model import train_neural_model
-        metrics=train_neural_model(args.data_dir,args.output_dir,args.epochs,args.batch_size,args.sequence_length,args.embedding_dim,args.hidden_size,args.learning_rate,args.seed)
+        metrics=train_neural_model(args.data_dir,args.output_dir,args.epochs,args.batch_size,args.sequence_length,args.embedding_dim,args.hidden_size,args.learning_rate,args.seed,args.tokenizer_type)
         print(json.dumps(metrics,ensure_ascii=False,indent=2))
         return
     if args.command=="generate-neural":

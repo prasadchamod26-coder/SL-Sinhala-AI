@@ -103,6 +103,11 @@ class SinhalaTokenizer:
                for token in _tokens(text, self.tokenizer_type)]
         return [self.bos_id, *ids, self.eos_id] if add_special_tokens else ids
 
+    def count_unknown_tokens(self, text):
+        """Count input graphemes/codepoints absent from this vocabulary."""
+        return sum(token not in self.token_to_id
+                   for token in _tokens(text, self.tokenizer_type))
+
     def decode(self, ids, skip_special_tokens=True):
         output = []
         for token_id in ids:

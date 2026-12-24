@@ -47,10 +47,11 @@ def validate_records(rows):
         errs=record_errors(row,n); errors.extend(errs)
         if errs:continue
         rid=row["id"].strip(); text=normalize_text(row["text"])
-        digest=hashlib.sha256(text.encode()).hexdigest()
         if rid in ids: errors.append(f"record {n}: duplicate id '{rid}'"); continue
+        ids.add(rid)
+        digest=hashlib.sha256(text.encode()).hexdigest()
         if digest in hashes: duplicates+=1; continue
-        ids.add(rid); hashes.add(digest)
+        hashes.add(digest)
         clean=dict(row); clean.update(id=rid,text=text,text_sha256=digest); valid.append(clean)
     return {"valid_records":valid,"errors":errors,"duplicate_texts_removed":duplicates,"input_count":len(rows)}
 

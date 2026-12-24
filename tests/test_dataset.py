@@ -15,6 +15,10 @@ class DatasetTests(unittest.TestCase):
     def test_deduplicates_normalized_text(self):
         result=validate_records([sample("one"),sample("two","  මෙය පරීක්ෂණය සඳහා භාවිත කරන සිංහල වාක්‍යයකි.  ")])
         self.assertEqual(len(result["valid_records"]),1); self.assertEqual(result["duplicate_texts_removed"],1)
+    def test_duplicate_id_is_reported_even_when_text_is_duplicate(self):
+        result = validate_records([sample("same"), sample("same")])
+        self.assertTrue(any("duplicate id" in error for error in result["errors"]))
+
     def test_splits_are_stable_and_complete(self):
         rows=validate_records([sample(str(i),f"සිංහල පරීක්ෂණ වාක්‍ය අංකය {i} සඳහා දත්ත මෙහි ඇත.") for i in range(30)])["valid_records"]
         a=split_records(rows); self.assertEqual(a,split_records(rows)); self.assertEqual(sum(map(len,a.values())),30)
