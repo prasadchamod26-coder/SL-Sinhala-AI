@@ -8,7 +8,7 @@ repository secrets before enabling scheduled monitoring:
 - `GMAIL_CLIENT_SECRET`
 - `GMAIL_REFRESH_TOKEN`
 
-The OAuth grant must include Gmail API scopes `gmail.modify` and `gmail.send`.
+The OAuth grant must include Gmail API scopes `gmail.modify`, `gmail.compose` and `gmail.send`.
 Enable the Gmail API in the associated Google Cloud project. Use a dedicated
 project mailbox where possible and review Google's OAuth consent and publishing
 requirements before granting access.
@@ -19,7 +19,7 @@ requirements before granting access.
   registry contacts explicitly marked `contact_verified_by_human: true`.
 - `python -m app.gmail_gateway poll`: checks Gmail threads, compares sender
   addresses to the exact known contact and request thread, hashes message bodies,
-  and reports candidate permission wording. It never grants permission.
+  and reports candidate permission wording. Matching replies are labeled `SL_Sinhala_AI_Review` in Gmail. It never grants permission.
 - `python -m app.gmail_gateway send-approved PATH`: sends one exact message only
   after a content-bound approval record and an interactive terminal confirmation.
   Scheduled workflows cannot send messages.
@@ -33,6 +33,9 @@ the rightsholder's identity and authority, inspect the exact resource/scope,
 licence, privacy basis and any attachments, and create the project/source
 approval records. No dataset is downloaded or trained on by this integration.
 
-The scheduled monitor requires the OAuth secrets above and a successful
-manual workflow run. Until those secrets are configured, the workflow will fail
-closed without accessing Gmail.
+The scheduled monitor runs every 15 minutes and requires the OAuth secrets above.
+It stores no email body or message metadata in the public repository or workflow
+artifacts. The review label is applied inside Gmail. After polling, the workflow
+runs the existing fail-closed approval coordinator, which resumes stages 4–12 only
+when all required human approval records and reviewed records are present. Until
+the OAuth secrets are configured, the workflow cannot access Gmail.
