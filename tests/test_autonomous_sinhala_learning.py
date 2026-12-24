@@ -64,6 +64,24 @@ class AutonomousSinhalaLearningTests(unittest.TestCase):
             self.assertEqual(len(registry.read_text(encoding="utf-8").splitlines()), 1)
             self.assertEqual(metadata.call_count, 1)
 
+    def test_incomplete_metadata_is_retried_on_later_cycle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            registry = Path(directory) / "registry.jsonl"
+            report = Path(directory) / "report.json"
+            search = {"status": "completed", "candidate_count": 1,
+                      "candidates": [self.candidate()], "provider_errors": []}
+            with patch("app.autonomous_sinhala_learning.search_public_sinhala_sources",
+                       return_value=search), patch(
+                "app.autonomous_sinhala_learning._metadata_for",
+                side_effect=[{"metadata_error": "network_unavailable"},
+                             {"kind": "github_repository_metadata", "license_spdx": "MIT"}]
+            ) as metadata:
+                run_autonomous_learning_cycle(registry, report, 1)
+                run_autonomous_learning_cycle(registry, report, 1)
+            self.assertEqual(metadata.call_count, 2)
+            row = json.loads(registry.read_text(encoding="utf-8").splitlines()[0])
+            self.assertEqual(row["public_metadata"]["license_spdx"], "MIT")
+
     def test_metadata_fetch_rejects_untrusted_hosts(self):
         result = _metadata_for({"url": "https://example.com/dataset"})
         self.assertEqual(result["kind"], "unsupported_public_metadata")
