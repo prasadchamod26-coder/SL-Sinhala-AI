@@ -1,5 +1,7 @@
 """Stage 5 tests for auditable, fail-closed reviewed-data intake."""
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -41,6 +43,12 @@ class StageFiveIntakeTests(unittest.TestCase):
             self.assertFalse(manifest["contains_corpus_text"])
             self.assertEqual(manifest["license_counts"], {"owned": 3})
             self.assertEqual(len(manifest["output_sha256"]), 64)
+            command = [
+                sys.executable, "main.py", "verify-import-manifest", str(output),
+            ]
+            checked = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+            self.assertIn('"status": "passed"', checked.stdout)
 
     def test_tampered_import_is_detected(self):
         with tempfile.TemporaryDirectory() as folder:
