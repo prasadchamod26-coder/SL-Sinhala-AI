@@ -66,7 +66,7 @@ class DatasetTests(unittest.TestCase):
     def test_export_writes_verifiable_integrity_manifest(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder); source=root/"input.jsonl"; output=root/"prepared"
-            source.write_text("".join(json.dumps(sample(str(i),f"සිංහල පරීක්ෂණ වාක්‍ය අංකය {i} සඳහා දත්ත මෙහි ඇත."),ensure_ascii=False)+"\\n" for i in range(12)),encoding="utf-8")
+            source.write_text("".join(json.dumps(sample(str(i),f"සිංහල පරීක්ෂණ වාක්‍ය අංකය {i} සඳහා දත්ත මෙහි ඇත."),ensure_ascii=False)+"\n" for i in range(12)),encoding="utf-8")
             report=prepare_corpus(source,output)
             self.assertEqual(report["status"],"passed")
             manifest=json.loads((output/"dataset_manifest.json").read_text(encoding="utf-8"))
@@ -77,10 +77,10 @@ class DatasetTests(unittest.TestCase):
     def test_integrity_verification_detects_tampered_split(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder); source=root/"input.jsonl"; output=root/"prepared"
-            source.write_text("".join(json.dumps(sample(str(i),f"සිංහල පරීක්ෂණ වාක්‍ය අංකය {i} සඳහා දත්ත මෙහි ඇත."),ensure_ascii=False)+"\\n" for i in range(12)),encoding="utf-8")
+            source.write_text("".join(json.dumps(sample(str(i),f"සිංහල පරීක්ෂණ වාක්‍ය අංකය {i} සඳහා දත්ත මෙහි ඇත."),ensure_ascii=False)+"\n" for i in range(12)),encoding="utf-8")
             self.assertEqual(prepare_corpus(source,output)["status"],"passed")
             with (output/"train.jsonl").open("a",encoding="utf-8") as stream:
-                stream.write("{}\\n")
+                stream.write("{}\n")
             result=verify_prepared_dataset(output)
             self.assertEqual(result["status"],"invalid")
             self.assertTrue(any("SHA-256 mismatch" in error for error in result["errors"]))
@@ -101,12 +101,12 @@ class DatasetTests(unittest.TestCase):
     def test_existing_integrity_manifest_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder); source=root/"input.jsonl"; output=root/"prepared"
-            source.write_text(json.dumps(sample(),ensure_ascii=False)+"\\n",encoding="utf-8")
+            source.write_text(json.dumps(sample(),ensure_ascii=False)+"\n",encoding="utf-8")
             output.mkdir(); existing=output/"dataset_manifest.json"
-            existing.write_text("preserve prior manifest\\n",encoding="utf-8")
+            existing.write_text("preserve prior manifest\n",encoding="utf-8")
             report=prepare_corpus(source,output)
             self.assertEqual(report["status"],"blocked")
-            self.assertEqual(existing.read_text(encoding="utf-8"),"preserve prior manifest\\n")
+            self.assertEqual(existing.read_text(encoding="utf-8"),"preserve prior manifest\n")
             self.assertFalse((output/"train.jsonl").exists())
 
     def test_invalid_input_writes_no_splits(self):
