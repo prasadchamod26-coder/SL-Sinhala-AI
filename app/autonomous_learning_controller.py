@@ -56,9 +56,9 @@ def _atomic_jsonl(path, rows):
     target.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=".sinhala-decisions-", dir=str(target.parent))
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
             for row in rows:
-                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, target)
