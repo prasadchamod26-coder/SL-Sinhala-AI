@@ -73,6 +73,8 @@ class AutonomousDataEngineTests(unittest.TestCase):
                 )
             importer.assert_not_called()
             self.assertEqual(result["status"], "blocked_at_stage_3")
+            self.assertIn("automated_privacy_legal_review", result)
+            self.assertTrue(result["automated_privacy_legal_review"]["all_sources_blocked_pending_human_review"])
             self.assertEqual(result["datasets_downloaded"], 0)
             self.assertFalse(result["training_started"])
 
