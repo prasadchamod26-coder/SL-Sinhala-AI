@@ -89,6 +89,17 @@ def _headers(message):
             for item in message.get("payload", {}).get("headers", [])}
 
 
+def sent_thread_mapping(message):
+    """Extract a durable source/thread mapping from a sent message's custom header."""
+    headers = _headers(message)
+    source_id = headers.get("x-sl-sinhala-source-id", "").strip()
+    recipient = parseaddr(headers.get("to", ""))[1].lower()
+    thread_id = message.get("threadId", "")
+    if not source_id or not recipient or not thread_id:
+        return None
+    return thread_id, {"source_id": source_id, "to": recipient}
+
+
 def _has_attachment(payload):
     if not isinstance(payload, dict):
         return False
@@ -235,6 +246,14 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
         })
         review_label_id = created["id"]
     thread_map = {}
+    # Gmail itself is the durable store: rebuild sent-thread mappings each run.
+    sent_query = quote("in:sent newer_than:180d", safe="")
+    sent_listing = _api(token, "/messages?q=" + sent_query)
+    for sent_item in sent_listing.get("messages", [])[:100]:
+        sent_message = _api(token, "/messages/" + sent_item["id"] + "?format=full")
+        mapping = sent_thread_mapping(sent_message)
+        if mapping:
+            thread_map[mapping[0]] = mapping[1]
     map_file = Path(map_path)
     if map_file.exists():
         if map_file.is_symlink():
@@ -322,6 +341,9 @@ def send_one_approved_message(approval_path):
     msg = EmailMessage()
     msg["To"] = approval["to"]
     msg["Subject"] = approval["subject"]
+    if "\r" in approval["source_id"] or "\n" in approval["source_id"]:
+        raise ValueError("source_id contains invalid header characters")
+    msg["X-SL-Sinhala-Source-ID"] = approval["source_id"]
     msg.set_content(approval["body"])
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii").rstrip("=")
     sent = _api(token, "/messages/send", "POST", {"raw": raw})
