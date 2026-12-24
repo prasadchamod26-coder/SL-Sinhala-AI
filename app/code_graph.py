@@ -45,7 +45,14 @@ class _Flow(ast.NodeVisitor):
     def source(self, node):
         return isinstance(node, ast.Call) and _name(node.func) in self.SOURCES
     def tainted_expr(self, node):
-        return any(isinstance(n, ast.Name) and n.id in self.tainted for n in ast.walk(node))
+        for child in ast.walk(node):
+            if isinstance(child, ast.Name) and child.id in self.tainted:
+                return True
+            if isinstance(child, ast.Attribute):
+                name = _name(child)
+                if name and name in self.tainted:
+                    return True
+        return False
     def visit_Assign(self, node):
         tainted = self.source(node.value) or self.tainted_expr(node.value)
         for target in node.targets:
@@ -55,8 +62,11 @@ class _Flow(ast.NodeVisitor):
         self.visit(node.value)
     def visit_AnnAssign(self, node):
         if node.value is not None:
-            if self.source(node.value) or self.tainted_expr(node.value): self.tainted.add(node.target.id)
-            else: self.tainted.discard(node.target.id)
+            target_name = _name(node.target)
+            tainted = self.source(node.value) or self.tainted_expr(node.value)
+            if target_name:
+                if tainted: self.tainted.add(target_name)
+                else: self.tainted.discard(target_name)
             self.visit(node.value)
     def visit_Call(self, node: ast.Call):
         sink = _name(node.func)
