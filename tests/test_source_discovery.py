@@ -59,6 +59,29 @@ class SourceDiscoveryTests(unittest.TestCase):
             result = discover_sources(commercial_only=True, output_path=path)
             self.assertTrue(path.is_file())
             self.assertEqual(result["candidate_count"], len(__import__("json").loads(path.read_text(encoding="utf-8"))["candidates"]))
+            self.assertEqual(result["output_write"]["status"], "created")
+
+    def test_existing_catalog_output_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sources.json"
+            path.write_text("preserve existing report", encoding="utf-8")
+            result = discover_sources(output_path=path)
+            self.assertEqual(result["output_write"]["status"], "blocked")
+            self.assertEqual(path.read_text(encoding="utf-8"), "preserve existing report")
+
+    def test_catalog_output_symlink_is_never_followed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / "important.txt"
+            target.write_text("preserve target", encoding="utf-8")
+            link = root / "sources.json"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlinks are unavailable on this platform")
+            result = discover_sources(output_path=link)
+            self.assertEqual(result["output_write"]["status"], "blocked")
+            self.assertEqual(target.read_text(encoding="utf-8"), "preserve target")
 
 
 if __name__ == "__main__":

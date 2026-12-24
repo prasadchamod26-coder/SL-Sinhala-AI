@@ -5,6 +5,8 @@ rights, privacy compliance, provenance truth, or training eligibility.
 """
 import json
 from pathlib import Path
+
+from app.safe_output import write_json_new
 from urllib.parse import urlsplit
 
 SUPPORTED_LICENSES = {
@@ -118,8 +120,5 @@ def verify_catalog_file(input_path, output_path=None):
     candidates = payload.get("candidates") if isinstance(payload, dict) else None
     result = verify_source_catalog(candidates)
     if output_path:
-        path = Path(output_path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        result["output_path"] = str(path)
+        result["output_write"] = write_json_new(output_path, result)
     return result

@@ -1,7 +1,9 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from app.source_discovery import SOURCE_CATALOG
-from app.source_verification import verify_source_candidate, verify_source_catalog
+from app.source_verification import verify_source_candidate, verify_source_catalog, verify_catalog_file
 
 
 class SourceVerificationTests(unittest.TestCase):
@@ -44,6 +46,17 @@ class SourceVerificationTests(unittest.TestCase):
         result = verify_source_candidate(candidate)
         self.assertFalse(result["checks_passed"])
         self.assertTrue(any("commercial-use" in item for item in result["findings"]))
+
+    def test_verification_report_never_overwrites_existing_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "catalog.json"
+            output = Path(folder) / "report.json"
+            import json
+            source.write_text(json.dumps({"candidates": SOURCE_CATALOG}), encoding="utf-8")
+            output.write_text("preserve prior report", encoding="utf-8")
+            result = verify_catalog_file(source, output)
+            self.assertEqual(result["output_write"]["status"], "blocked")
+            self.assertEqual(output.read_text(encoding="utf-8"), "preserve prior report")
 
     def test_catalog_never_approves_any_candidate(self):
         result = verify_source_catalog(SOURCE_CATALOG)

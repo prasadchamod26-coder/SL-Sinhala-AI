@@ -20,6 +20,7 @@ from app.source_discovery import discover_sources
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
+from app.safe_output import write_json_new
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -145,10 +146,7 @@ def main():
             from app.source_discovery import SOURCE_CATALOG
             result=verify_source_catalog(SOURCE_CATALOG)
             if args.output:
-                output_path=Path(args.output)
-                output_path.parent.mkdir(parents=True,exist_ok=True)
-                output_path.write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
-                result["output_path"]=str(output_path)
+                result["output_write"] = write_json_new(args.output, result)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return
     if args.command=="import-reviewed-research":

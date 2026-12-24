@@ -3,8 +3,7 @@
 This module does not crawl, download, approve rights, or mark any source training-ready.
 Every result remains a candidate for human licence, privacy, quality and provenance review.
 """
-import json
-from pathlib import Path
+from app.safe_output import write_json_new
 
 SOURCE_CATALOG = [
     {
@@ -150,8 +149,5 @@ def discover_sources(*, commercial_only=False, modality=None, output_path=None):
         "notice": "Discovery is metadata-only. No source has been fetched, rights-verified, privacy-approved, or admitted to training.",
     }
     if output_path:
-        path = Path(output_path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        result["output_path"] = str(path)
+        result["output_write"] = write_json_new(output_path, result)
     return result
