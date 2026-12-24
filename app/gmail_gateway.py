@@ -183,9 +183,13 @@ def create_verified_contact_drafts(registry_path="data/research/source-registry.
                 r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
             continue
         msg = EmailMessage()
+        source_id = row.get("source_id") or row.get("url")
+        if not isinstance(source_id, str) or "\r" in source_id or "\n" in source_id:
+            continue
         msg["To"] = email
         msg["Subject"] = "Permission inquiry: %s for SL-Sinhala-AI" % (
             row.get("title") or "Sinhala resource")
+        msg["X-SL-Sinhala-Source-ID"] = source_id
         msg.set_content(
             "Hello,\n\nI am developing SL-Sinhala-AI, an independent Sinhala-language AI project. "
             "Please confirm whether you own or control the rights to this exact resource and whether "
@@ -197,7 +201,7 @@ def create_verified_contact_drafts(registry_path="data/research/source-registry.
         raw = base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii").rstrip("=")
         draft = _api(token, "/drafts", "POST", {"message": {"raw": raw}})
         created.append({
-            "source_id": row.get("source_id") or row.get("url"),
+            "source_id": source_id,
             "draft_id": draft.get("id"),
             "thread_id": draft.get("message", {}).get("threadId"),
             "to": email,
@@ -247,7 +251,7 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
         review_label_id = created["id"]
     thread_map = {}
     # Gmail itself is the durable store: rebuild sent-thread mappings each run.
-    sent_query = quote("in:sent newer_than:180d", safe="")
+    sent_query = quote('in:sent newer_than:180d "SL-Sinhala-AI"', safe="")
     sent_listing = _api(token, "/messages?q=" + sent_query)
     for sent_item in sent_listing.get("messages", [])[:100]:
         sent_message = _api(token, "/messages/" + sent_item["id"] + "?format=full")
