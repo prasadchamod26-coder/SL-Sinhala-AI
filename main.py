@@ -18,6 +18,7 @@ from app.web_research import research_sources
 from app.research_corpus import import_reviewed_research, verify_import_manifest
 from app.source_discovery import discover_sources
 from app.sinhala_learning_agent import build_sinhala_learning_plan
+from app.source_research import read_search_results, prepare_permission_drafts
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
@@ -47,6 +48,9 @@ def main():
     discovery.add_argument("--output",default=None)
     learning_plan=sub.add_parser("plan-sinhala-learning",help="Build a safe autonomous research and Sinhala-learning work queue; no external actions")
     learning_plan.add_argument("--output",default=None)
+    outreach=sub.add_parser("draft-source-permission-requests",help="Create permission-request drafts from search results with human-verified public contacts; sends nothing")
+    outreach.add_argument("input",help="JSON search-result file with candidates")
+    outreach.add_argument("--output",default="reports/source-permission-drafts.json")
     wiki_review=sub.add_parser("prepare-wikimedia-review",help="Create a blank human review worksheet; does not download or approve data")
     wiki_review.add_argument("--output",default="reports/wikimedia-sinhala-review.json")
     wiki_validate=sub.add_parser("validate-wikimedia-review",help="Check review worksheet completeness without granting rights or training approval")
@@ -143,6 +147,12 @@ def main():
         result=discover_sources(commercial_only=args.commercial_only,modality=args.modality,output_path=args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return
+    if args.command=="draft-source-permission-requests":
+        payload=read_search_results(args.input)
+        result=prepare_permission_drafts(payload)
+        result["output_write"]=write_json_new(args.output,result)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="completed" else 1)
     if args.command=="prepare-wikimedia-review":
         result=write_wikimedia_review_template(args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
