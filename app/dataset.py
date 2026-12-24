@@ -81,6 +81,62 @@ def split_records(rows,train=.8,validation=.1):
         start+=size
     return result
 
+
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_prepared_dataset(output_dir):
+    """Verify exported split hashes and record counts against the integrity manifest."""
+    out = Path(output_dir)
+    manifest_path = out / "dataset_manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        return {"status": "invalid", "errors": ["dataset manifest is missing or is not a regular file"]}
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {"status": "invalid", "errors": ["dataset manifest cannot be read as valid JSON"]}
+    if not isinstance(manifest, dict) or manifest.get("format_version") != 1:
+        return {"status": "invalid", "errors": ["unsupported dataset manifest format"]}
+    splits = manifest.get("splits")
+    if not isinstance(splits, dict) or set(splits) != {"train", "validation", "test"}:
+        return {"status": "invalid", "errors": ["manifest must describe exactly train, validation and test"]}
+    errors = []
+    for name in ("train", "validation", "test"):
+        item = splits.get(name)
+        if not isinstance(item, dict) or item.get("filename") != f"{name}.jsonl":
+            errors.append(f"{name}: invalid manifest entry")
+            continue
+        expected_hash = item.get("sha256")
+        expected_count = item.get("records")
+        if not isinstance(expected_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+            errors.append(f"{name}: invalid SHA-256 value")
+            continue
+        if isinstance(expected_count, bool) or not isinstance(expected_count, int) or expected_count < 0:
+            errors.append(f"{name}: invalid record count")
+            continue
+        split_path = out / f"{name}.jsonl"
+        if split_path.is_symlink() or not split_path.is_file():
+            errors.append(f"{name}: split file is missing or is not a regular file")
+            continue
+        if _sha256_file(split_path) != expected_hash:
+            errors.append(f"{name}: SHA-256 mismatch")
+            continue
+        try:
+            actual_count = sum(1 for line in split_path.open(encoding="utf-8") if line.strip())
+        except (OSError, UnicodeError):
+            errors.append(f"{name}: split file cannot be read")
+            continue
+        if actual_count != expected_count:
+            errors.append(f"{name}: record count mismatch")
+    return {"status": "passed" if not errors else "invalid", "errors": errors,
+            "manifest": str(manifest_path)}
+
+
 def prepare_corpus(input_path,output_dir):
     rows,parse_errors=load_jsonl(input_path); report=validate_records(rows)
     report["errors"]=parse_errors+report["errors"]
@@ -94,7 +150,8 @@ def prepare_corpus(input_path,output_dir):
     splits=split_records(report["valid_records"]); out=Path(output_dir); out.mkdir(parents=True,exist_ok=True)
     output_paths={name:out/f"{name}.jsonl" for name in splits}
     report_path=out/"validation_report.json"
-    existing=[str(path) for path in (*output_paths.values(),report_path) if path.exists()]
+    manifest_path=out/"dataset_manifest.json"
+    existing=[str(path) for path in (*output_paths.values(),report_path,manifest_path) if path.exists()]
     if existing:
         report["status"]="blocked"
         report["note"]="Existing dataset output files were found; refusing to overwrite any data."
@@ -112,7 +169,28 @@ def prepare_corpus(input_path,output_dir):
                 for item in items:
                     stream.write(json.dumps(item,ensure_ascii=False,sort_keys=True)+"\n")
             report["split_counts"][name]=len(items)
-        report["status"]="passed"; report["note"]="Validated, deduplicated records exported."
+        manifest = {
+            "format_version": 1,
+            "language": "si-LK",
+            "source_sha256": _sha256_file(input_path),
+            "accepted_records": report["accepted_records"],
+            "duplicate_texts_removed": report["duplicate_texts_removed"],
+            "license_counts": report["license_counts"],
+            "splits": {
+                name: {
+                    "filename": path.name,
+                    "records": report["split_counts"][name],
+                    "sha256": _sha256_file(path),
+                }
+                for name, path in output_paths.items()
+            },
+        }
+        stream=manifest_path.open("x",encoding="utf-8")
+        created.append(manifest_path)
+        with stream:
+            stream.write(json.dumps(manifest,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
+        report["status"]="passed"; report["note"]="Validated, deduplicated records exported with SHA-256 integrity manifest."
+        report["manifest"]="dataset_manifest.json"
         report.pop("valid_records",None)
         stream=report_path.open("x",encoding="utf-8")
         created.append(report_path)
