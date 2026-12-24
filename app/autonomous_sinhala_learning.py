@@ -236,8 +236,17 @@ def run_autonomous_learning_cycle(registry_path="data/research/source-registry.j
         ),
     }
     report_file = Path(report_path)
-    if report_file.is_symlink() or report_file.exists():
-        raise FileExistsError("report exists; choose a new report path to preserve audit history")
+    if report_file.is_symlink():
+        raise ValueError("refusing symlink report")
     report_file.parent.mkdir(parents=True, exist_ok=True)
-    report_file.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    fd, temporary = tempfile.mkstemp(prefix=".sinhala-report-", dir=str(report_file.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+            stream.write(json.dumps(report, ensure_ascii=False, indent=2) + "\\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, report_file)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
     return report
