@@ -50,6 +50,26 @@ SOURCE_CATALOG = [
         "notes": "Speech data with Sinhala transcriptions; restrictions make it unsuitable for unrestricted text-corpus redistribution.",
     },
     {
+        "source_id": "wikimedia-sinhala-wikipedia-current-dump",
+        "title": "Sinhala Wikipedia current-content dump",
+        "url": "https://dumps.wikimedia.org/other/mediawiki_content_current/siwiki/",
+        "evidence_url": "https://meta.wikimedia.org/wiki/Data_dumps",
+        "language": "si-LK",
+        "modality": "text",
+        "license": "cc-by-sa",
+        "license_version": "CC BY-SA 4.0 for new edits; historical revisions may carry earlier compatible terms",
+        "commercial_use": "allowed_with_share_alike_and_attribution",
+        "restrictions": [
+            "Attribution and share-alike obligations must be reviewed for the intended model and product",
+            "Preserve page and revision provenance where available",
+            "Exclude non-text media and independently check page-level notices or imported content",
+            "Review privacy and personal information before training"
+        ],
+        "evidence_level": "wikimedia_policy_and_dump_documentation",
+        "priority": "medium",
+        "notes": "Official monthly per-wiki content export. Useful Sinhala encyclopedic text, but not a conversational corpus; no download or training approval is implied. Obtain current dump checksum and page-level provenance before ingestion.",
+    },
+    {
         "source_id": "sinhala-1.5b-mixed-corpus",
         "title": "Sinhala-1.5B Corpus",
         "url": "https://huggingface.co/datasets/sinhala-nlp/sinhala-1.5B-corpus",

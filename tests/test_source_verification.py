@@ -15,7 +15,7 @@ class SourceVerificationTests(unittest.TestCase):
         self.assertFalse(result["legal_determination_made"])
 
     def test_mixed_and_restricted_licences_are_not_cleared(self):
-        for candidate in SOURCE_CATALOG[3:]:
+        for candidate in (item for item in SOURCE_CATALOG if item["license"] in {"mixed", "restricted_agreement"}):
             result = verify_source_candidate(candidate)
             self.assertFalse(result["checks_passed"])
             self.assertIn("licence", " ".join(result["findings"]))

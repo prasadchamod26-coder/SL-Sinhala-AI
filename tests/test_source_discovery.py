@@ -13,6 +13,9 @@ class SourceDiscoveryTests(unittest.TestCase):
         self.assertTrue(all(item["language"] == "si-LK" for item in result["candidates"]))
         self.assertTrue(all(item["training_eligible"] is False for item in result["candidates"]))
         self.assertTrue(all(item["rights_verified"] is False for item in result["candidates"]))
+        wiki = next(item for item in result["candidates"] if item["source_id"] == "wikimedia-sinhala-wikipedia-current-dump")
+        self.assertEqual(wiki["license"], "cc-by-sa")
+        self.assertIn("share-alike", " ".join(wiki["restrictions"]))
 
     def test_commercial_filter_excludes_mixed_and_restricted_licences(self):
         result = discover_sources(commercial_only=True)
