@@ -3,7 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.feature_drafter import build_feature_draft, write_feature_draft
+from app.feature_drafter import (
+    FEATURE_TEMPLATES, build_feature_draft, validate_feature_source, write_feature_draft,
+)
 from app.agent import SeedAgent
 from app.memory import Memory
 
@@ -20,11 +22,36 @@ class FeatureDrafterTests(unittest.TestCase):
         draft = build_feature_draft("normalize-whitespace")
         self.assertEqual(draft["status"], "draft_ready_for_human_review")
         self.assertEqual(draft["syntax_check"], "passed")
+        self.assertEqual(draft["ast_safety_check"], "passed")
+        self.assertEqual(draft["safety_findings"], [])
         self.assertIn("def normalize_whitespace", draft["candidate_source"])
         self.assertFalse(draft["source_file_created"])
         self.assertFalse(draft["candidate_executed"])
         self.assertFalse(draft["candidate_applied"])
         self.assertTrue(draft["human_approval_required"])
+
+
+    def test_all_fixed_templates_pass_static_ast_review(self):
+        for name, source in FEATURE_TEMPLATES.items():
+            with self.subTest(feature=name):
+                result = validate_feature_source(source, name)
+                self.assertTrue(result["passed"], result["findings"])
+                self.assertEqual(result["findings"], [])
+
+    def test_static_review_rejects_imports_and_blocked_calls(self):
+        unsafe = "import os\ndef slugify(value):\n    return os.system(value)\n"
+        result = validate_feature_source(unsafe, "slugify")
+        self.assertFalse(result["passed"])
+        self.assertTrue(any("import_not_allowed" in item for item in result["findings"]))
+        self.assertTrue(any("method_not_allowlisted" in item for item in result["findings"]))
+
+    def test_static_review_rejects_dynamic_execution_and_wrong_function(self):
+        unsafe = "def slugify(value):\n    return eval(value)\n"
+        result = validate_feature_source(unsafe, "slugify")
+        self.assertFalse(result["passed"])
+        self.assertIn("blocked_call: eval", result["findings"])
+        wrong_name = validate_feature_source("def other(value):\n    return value\n", "slugify")
+        self.assertIn("unexpected_top_level_functions", wrong_name["findings"])
 
     def test_rejects_unrecognized_feature_instead_of_inventing_code(self):
         with self.assertRaisesRegex(ValueError, "Unsupported feature"):
