@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from app.feature_drafter import (
-    FEATURE_TEMPLATES, build_feature_draft, validate_feature_source, write_feature_draft,
+    FEATURE_TEMPLATES, build_feature_draft, review_feature_draft, validate_feature_source, write_feature_draft,
 )
 from app.agent import SeedAgent
 from app.memory import Memory
@@ -69,6 +69,48 @@ class FeatureDrafterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             write_feature_draft("clamp", self.root, "../outside.json")
 
+
+    def test_reviews_saved_report_digest_allowlist_and_ast(self):
+        write_feature_draft("slugify", self.root)
+        result = review_feature_draft(self.root)
+        self.assertEqual(result["status"], "verified")
+        self.assertEqual(result["feature_name"], "slugify")
+        self.assertEqual(result["digest_check"], "passed")
+        self.assertEqual(result["allowlist_check"], "passed")
+        self.assertEqual(result["ast_safety_check"], "passed")
+        self.assertTrue(result["human_approval_required"])
+        self.assertFalse(result["candidate_executed"])
+        self.assertFalse(result["candidate_applied"])
+
+    def test_review_rejects_tampered_candidate_even_with_recomputed_digest(self):
+        write_feature_draft("slugify", self.root)
+        path = self.root / "reports/feature-draft-latest.json"
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["drafts"][0]["candidate_source"] += "\\n# altered"
+        import hashlib
+        report["drafts"][0]["candidate_sha256"] = hashlib.sha256(
+            report["drafts"][0]["candidate_source"].encode("utf-8")
+        ).hexdigest()
+        path.write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "differs from the current approved template"):
+            review_feature_draft(self.root)
+
+    def test_review_rejects_digest_mismatch(self):
+        write_feature_draft("clamp", self.root)
+        path = self.root / "reports/feature-draft-latest.json"
+        report = json.loads(path.read_text(encoding="utf-8"))
+        report["drafts"][0]["candidate_sha256"] = "0" * 64
+        path.write_text(json.dumps(report), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "digest"):
+            review_feature_draft(self.root)
+
+    def test_review_rejects_symlink_report(self):
+        write_feature_draft("count_words", self.root)
+        path = self.root / "reports/linked-report.json"
+        path.symlink_to(self.root / "reports/feature-draft-latest.json")
+        with self.assertRaisesRegex(ValueError, "symlink"):
+            review_feature_draft(self.root, "reports/linked-report.json")
+
     def test_agent_chat_creates_feature_draft_from_explicit_template(self):
         agent = SeedAgent(Memory(self.root / "core.db"), project_root=str(self.root))
         reply = agent.handle("feature: count_words")
@@ -76,6 +118,14 @@ class FeatureDrafterTests(unittest.TestCase):
         self.assertIn("feature-draft-latest.json", reply)
         self.assertIn("මිනිස් සමාලෝචනය", reply)
         self.assertFalse((self.root / "app/generated_features/count_words.py").exists())
+
+
+    def test_agent_chat_revalidates_saved_feature_draft(self):
+        write_feature_draft("count_words", self.root)
+        agent = SeedAgent(Memory(self.root / "review.db"), project_root=str(self.root))
+        reply = agent.handle("review-feature-draft")
+        self.assertIn("Digest, allowlist සහ AST", reply)
+        self.assertIn("count_words", reply)
 
     def test_agent_lists_templates_without_feature_name(self):
         agent = SeedAgent(Memory(self.root / "core.db"), project_root=str(self.root))
