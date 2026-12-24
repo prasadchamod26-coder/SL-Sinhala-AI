@@ -13,7 +13,7 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 - Local deterministic goal decomposition and fail-closed policy.
 - Sinhala corpus intake and validation pipeline with mandatory rights evidence, privacy rationale and quality review.
 - Curated Sinhala source discovery catalog with licence/use restrictions and modality filters, including the official Sinhala Wikipedia dump as a CC BY-SA candidate; discovery never marks rights as verified or sources as training-ready.
-- Wikimedia human-review worksheet generator records dump/checksum, page-level rights, privacy, attribution and intended-use checks; it is blank by default, refuses overwrites, and cannot approve training.
+- Wikimedia human-review worksheet generator records dump/checksum, page-level rights, privacy, attribution and intended-use checks; it is blank by default and refuses overwrites. A strict completeness validator checks reviewer identity/role, timezone-aware review date, dump hash, evidence for every checklist item, and page/revision-level records. Passing it only yields a recommendation pending independent approval; rights, privacy and training flags remain false.
 - Source metadata verification checks canonical licence profiles, commercial-use consistency, HTTPS evidence URL syntax and required restrictions. It is not a legal determination and never approves rights, privacy or training eligibility.
 - Explicit human-reviewed research-to-corpus bridge; web extracts cannot enter training until content review, approved licence, quality score, rights evidence and privacy review are supplied.
 - Experimental Sinhala word-level skip-gram embeddings with negative sampling, validation/test co-occurrence metrics, unknown-word coverage reporting and nearest-neighbor inspection. These are distributional vectors, not verified semantic understanding.\n- NFC-normalized Sinhala grapheme-cluster tokenizer baseline (combining marks, virama conjuncts and joiners kept together), with explicit legacy Unicode-codepoint mode; bigram and GRU evaluation report held-out unknown-token rates. Corpus splits are deterministic and approximately proportional, with all three partitions populated whenever at least three valid unique records exist.
@@ -46,6 +46,7 @@ The candidate patch bundle tool packages complete candidate source and never app
     python main.py validate-candidate candidate.json
     python main.py discover-sources --commercial-only --output reports/sinhala-sources.json
     python main.py prepare-wikimedia-review --output reports/wikimedia-sinhala-review.json
+    python main.py validate-wikimedia-review reports/wikimedia-sinhala-review.json --output reports/wikimedia-review-validation.json
     python main.py verify-sources
     python main.py verify-sources --input reports/sinhala-sources.json --output reports/source-verification.json
     python main.py import-reviewed-research data/web-research/research_records.jsonl data/reviewed-corpus.jsonl

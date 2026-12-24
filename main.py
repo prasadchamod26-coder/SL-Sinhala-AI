@@ -19,6 +19,7 @@ from app.research_corpus import import_reviewed_research
 from app.source_discovery import discover_sources
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
+from app.wikimedia_review import validate_wikimedia_review_file
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -43,6 +44,9 @@ def main():
     discovery.add_argument("--output",default=None)
     wiki_review=sub.add_parser("prepare-wikimedia-review",help="Create a blank human review worksheet; does not download or approve data")
     wiki_review.add_argument("--output",default="reports/wikimedia-sinhala-review.json")
+    wiki_validate=sub.add_parser("validate-wikimedia-review",help="Check review worksheet completeness without granting rights or training approval")
+    wiki_validate.add_argument("input",help="Completed human-review worksheet JSON")
+    wiki_validate.add_argument("--output",default="reports/wikimedia-review-validation.json")
     verify=sub.add_parser("verify-sources",help="Check source metadata without granting legal or training approval")
     verify.add_argument("--input",default=None)
     verify.add_argument("--output",default=None)
@@ -129,6 +133,10 @@ def main():
         result=write_wikimedia_review_template(args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="created" else 1)
+    if args.command=="validate-wikimedia-review":
+        result=validate_wikimedia_review_file(args.input,args.output)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["review_complete"] else 1)
     if args.command=="verify-sources":
         if args.input:
             result=verify_catalog_file(args.input,args.output)
