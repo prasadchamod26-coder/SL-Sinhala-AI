@@ -5,6 +5,7 @@ from app.planner import GoalPlanner
 from app.policy import check_request
 from app.self_improvement import review_capabilities
 from app.self_code_writer import write_self_code_drafts
+from app.feature_drafter import FEATURE_TEMPLATES, write_feature_draft
 
 
 class SeedAgent:
@@ -55,6 +56,24 @@ class SeedAgent:
             "Used the local, deterministic GoalPlanner; no external model was called.",
         )
         return self.planner.summarize(goal_text, tasks)
+
+    def _feature_reply(self, feature_name: str):
+        if not feature_name:
+            return (
+                "දැනට සකස් කළ හැකි feature templates: "
+                + ", ".join(sorted(FEATURE_TEMPLATES))
+                + ". උදාහරණය: feature: slugify"
+            )
+        try:
+            result = write_feature_draft(feature_name, self.project_root)
+        except ValueError as exc:
+            return f"Feature draft සකස් කළ නොහැක: {exc}"
+        return (
+            f"{result['feature_name']} සඳහා Python code draft එක syntax පරීක්ෂාව සමඟ සකස් කළා.\\n"
+            f"වාර්තාව: {result['report_path']}\\n"
+            "ආරක්ෂාව: Python source ගොනුවක් නිර්මාණය කළේවත් code ධාවනය/යෙදවීම කළේවත් නැහැ. "
+            "මිනිස් සමාලෝචනය සහ අනුමැතිය අවශ්‍යයි."
+        )
 
     def _self_code_reply(self):
         result = write_self_code_drafts(self.project_root)
@@ -144,6 +163,9 @@ class SeedAgent:
                 "තවම මට සාමාන්‍ය ප්‍රශ්නවලට පුළුල් දැනුමෙන් පිළිතුරු දීමට හෝ "
                 "ස්වාධීනව නව කරුණු තේරුම් ගැනීමට හැකියාව නැහැ."
             )
+
+        if lowered.startswith(("feature:", "විශේෂාංගය:")):
+            return self._feature_reply(cleaned.split(":", 1)[1].strip())
 
         if any(term in lowered for term in (
             "මගේ code", "මගේ කේත", "code ලිය", "කේතය ලිය",
