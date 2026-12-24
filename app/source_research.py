@@ -5,7 +5,6 @@ grants rights, sends messages, downloads corpora, or approves training.
 """
 import json
 import re
-import os
 from pathlib import Path
 from urllib.parse import urlsplit, urlencode
 from urllib.request import Request, urlopen
@@ -159,66 +158,6 @@ def prepare_permission_drafts(payload):
         "training_eligible": False,
     }
 
-
-
-def brave_search_provider(api_key=None, count=10, timeout=15):
-    """Return a Brave Search API provider; API key is read from the environment."""
-    key = api_key or os.environ.get("BRAVE_SEARCH_API_KEY", "")
-    if not isinstance(key, str) or not key.strip():
-        raise ValueError("BRAVE_SEARCH_API_KEY is not configured")
-    if not isinstance(count, int) or isinstance(count, bool) or not 1 <= count <= 20:
-        raise ValueError("count must be an integer between 1 and 20")
-    if not isinstance(timeout, (int, float)) or timeout <= 0 or timeout > 30:
-        raise ValueError("timeout must be between 0 and 30 seconds")
-
-    def search(query):
-        if not isinstance(query, str) or not query.strip() or len(query) > 400:
-            raise ValueError("query must be 1 to 400 characters")
-        url = "https://api.search.brave.com/res/v1/web/search?" + urlencode({
-            "q": query.strip(), "count": count, "search_lang": "en",
-        })
-        request = Request(url, headers={
-            "Accept": "application/json",
-            "X-Subscription-Token": key.strip(),
-            "User-Agent": "SL-Sinhala-AI/0.1",
-        })
-        try:
-            with urlopen(request, timeout=timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-        except HTTPError as exc:
-            # Never include request headers or credentials in error messages.
-            if exc.code == 401 or exc.code == 403:
-                raise RuntimeError("Brave Search authentication or plan access failed") from None
-            if exc.code == 429:
-                raise RuntimeError("Brave Search rate limit reached; retry later") from None
-            raise RuntimeError(f"Brave Search HTTP error: {exc.code}") from None
-        except URLError:
-            raise RuntimeError("Brave Search network connection failed") from None
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            raise RuntimeError("Brave Search returned an invalid response") from None
-        results = payload.get("web", {}).get("results", [])
-        if not isinstance(results, list):
-            raise RuntimeError("Brave Search response schema was unexpected")
-        return [{
-            "title": item.get("title", ""),
-            "url": item.get("url", ""),
-            "snippet": item.get("description", ""),
-        } for item in results if isinstance(item, dict)]
-
-    return search
-
-
-def search_live_sinhala_sources(queries=None, api_key=None, count=10):
-    """Perform live web search and return transient leads; never writes search data."""
-    provider = brave_search_provider(api_key=api_key, count=count)
-    result = collect_search_results(provider, queries or SEARCH_TERMS)
-    result["provider"] = "Brave Search API"
-    result["retention"] = "transient_only_no_file_written"
-    result["notice"] = (
-        "Live search completed. Results are unverified leads and are returned only in memory/stdout. "
-        "Do not store or train on Brave Search API data unless Brave grants applicable retention rights."
-    )
-    return result
 
 
 def read_search_results(path):
