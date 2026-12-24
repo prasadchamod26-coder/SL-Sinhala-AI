@@ -19,10 +19,5 @@ jobs:
           GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
           GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
         run: python -m app.gmail_gateway poll
-      - name: Upload private review metadata
-        uses: actions/upload-artifact@v4
-        with:
-          name: sinhala-ai-gmail-review-${{ github.run_id }}
-          path: reports/gmail-inbox-latest.json
-          if-no-files-found: error
-          retention-days: 7
+      - name: Resume the approved local corpus pipeline when all gates are satisfied
+        run: python main.py run-approval-workflow
