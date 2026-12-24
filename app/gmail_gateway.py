@@ -10,6 +10,7 @@ import re
 import sys
 from datetime import datetime, timezone
 from email.message import EmailMessage
+from email.utils import parseaddr
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
@@ -142,7 +143,7 @@ def validate_send_approval(payload):
         return False
     if payload.get("decision") != "approve_send_one_message":
         return False
-    canonical = "\n".join((payload["to"].strip().lower(), payload["subject"], payload["body"]))
+    canonical = "\n".join((payload["source_id"], payload["to"].strip().lower(), payload["subject"], payload["body"]))
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     if digest != payload["message_sha256"]:
         return False
