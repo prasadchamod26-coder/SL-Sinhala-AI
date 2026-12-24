@@ -69,8 +69,8 @@ class SeedAgent:
         except ValueError as exc:
             return f"Feature draft සකස් කළ නොහැක: {exc}"
         return (
-            f"{result['feature_name']} සඳහා Python code draft එක syntax පරීක්ෂාව සමඟ සකස් කළා.\\n"
-            f"වාර්තාව: {result['report_path']}\\n"
+            f"{result['feature_name']} සඳහා Python code draft එක syntax පරීක්ෂාව සමඟ සකස් කළා.\n"
+            f"වාර්තාව: {result['report_path']}\n"
             "ආරක්ෂාව: Python source ගොනුවක් නිර්මාණය කළේවත් code ධාවනය/යෙදවීම කළේවත් නැහැ. "
             "මිනිස් සමාලෝචනය සහ අනුමැතිය අවශ්‍යයි."
         )
@@ -91,9 +91,9 @@ class SeedAgent:
             "මම මගේ Python ව්‍යාපෘති කේතය ස්ථිතිකව පරීක්ෂා කර candidate code සකස් කළා.\n"
             f"{detail}\n"
             f"වාර්තාව: {result['report_path']}\n"
-            "සීමාව: දැනට mutable list/dict/set default දෝෂයට පමණක් ස්වයංක්‍රීය "
-            "repair template එකක් තිබෙනවා; අලුත් ඕනෑම feature එකක් තනිවම ලිවීම "
-            "තවම කළ නොහැකියි.\n"
+            "සීමාව: දෝෂ repair එක තවම mutable list/dict/set default සඳහා පමණයි. "
+            "සීමිත feature templates සඳහා 'feature: [නම]' භාවිත කළ හැකියි; "
+            "නිදහස් ආකාරයේ ඕනෑම feature එකක් තනිවම නිර්මාණය කිරීම තවම කළ නොහැකියි.\n"
             "ආරක්ෂාව: මුල් source files වෙනස් කළේ නැහැ; candidate code ධාවනය "
             "හෝ යෙදවීම කළේ නැහැ. මිනිස් සමාලෝචනය අවශ්‍යයි."
         )
