@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 
 from app.feature_drafter import build_feature_draft, write_feature_draft
+from app.agent import SeedAgent
+from app.memory import Memory
 
 
 class FeatureDrafterTests(unittest.TestCase):
@@ -39,6 +41,20 @@ class FeatureDrafterTests(unittest.TestCase):
     def test_rejects_report_path_outside_project(self):
         with self.assertRaises(ValueError):
             write_feature_draft("clamp", self.root, "../outside.json")
+
+    def test_agent_chat_creates_feature_draft_from_explicit_template(self):
+        agent = SeedAgent(Memory(self.root / "core.db"), project_root=str(self.root))
+        reply = agent.handle("feature: count_words")
+        self.assertIn("count_words", reply)
+        self.assertIn("feature-draft-latest.json", reply)
+        self.assertIn("මිනිස් සමාලෝචනය", reply)
+        self.assertFalse((self.root / "app/generated_features/count_words.py").exists())
+
+    def test_agent_lists_templates_without_feature_name(self):
+        agent = SeedAgent(Memory(self.root / "core.db"), project_root=str(self.root))
+        reply = agent.handle("feature:")
+        self.assertIn("normalize_whitespace", reply)
+        self.assertIn("slugify", reply)
 
 
 if __name__ == "__main__":
