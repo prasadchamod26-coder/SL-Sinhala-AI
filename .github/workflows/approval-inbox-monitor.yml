@@ -1,0 +1,28 @@
+name: SL-Sinhala-AI Gmail approval inbox monitor
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Poll Gmail for approval replies
+        env:
+          GMAIL_CLIENT_ID: ${{ secrets.GMAIL_CLIENT_ID }}
+          GMAIL_CLIENT_SECRET: ${{ secrets.GMAIL_CLIENT_SECRET }}
+          GMAIL_REFRESH_TOKEN: ${{ secrets.GMAIL_REFRESH_TOKEN }}
+        run: python -m app.gmail_gateway poll
+      - name: Upload private review metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: sinhala-ai-gmail-review-${{ github.run_id }}
+          path: reports/gmail-inbox-latest.json
+          if-no-files-found: error
+          retention-days: 7
