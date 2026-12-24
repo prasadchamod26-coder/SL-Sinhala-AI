@@ -91,7 +91,7 @@ class PlannerTests(unittest.TestCase):
     def test_progress_question_with_sentence_is_recognized(self):
         with tempfile.TemporaryDirectory() as folder:
             agent = SeedAgent(Memory(Path(folder) / "core.db"))
-            self.assertIn("Core තත්ත්වය", agent.handle("මගේ ව්‍යාපෘතියේ ප්‍රගතිය කියන්න."))
+            self.assertIn("15%", agent.handle("මගේ ව්‍යාපෘතියේ ප්‍රගතිය කියන්න."))
 
 
 if __name__ == "__main__":
