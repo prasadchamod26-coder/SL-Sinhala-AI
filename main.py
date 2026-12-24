@@ -15,7 +15,7 @@ from app.patch_generator import build_candidate_bundle, save_candidate_bundle
 from app.code_drafter import draft_mutable_default_repair
 from app.repair_pipeline import build_repair_draft_report, queue_repair_draft_bundles
 from app.web_research import research_sources
-from app.research_corpus import import_reviewed_research
+from app.research_corpus import import_reviewed_research, verify_import_manifest
 from app.source_discovery import discover_sources
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
@@ -61,6 +61,9 @@ def main():
     reviewed=sub.add_parser("import-reviewed-research",help="Import only human-approved web research records into a corpus JSONL file")
     reviewed.add_argument("input",help="Research records JSONL after manual review")
     reviewed.add_argument("output",help="Destination corpus JSONL path")
+    verify_import=sub.add_parser("verify-import-manifest",help="Verify reviewed corpus import hashes and audit manifest")
+    verify_import.add_argument("input",help="Imported corpus JSONL path")
+    verify_import.add_argument("--manifest",default=None,help="Optional audit manifest path")
     check=sub.add_parser("validate-corpus"); check.add_argument("input")
     prep=sub.add_parser("prepare-corpus"); prep.add_argument("input"); prep.add_argument("--output-dir",default="data/prepared")
     build=sub.add_parser("build-tokenizer"); build.add_argument("input"); build.add_argument("--vocab-out",default="data/tokenizer/vocab.json"); build.add_argument("--min-frequency",type=int,default=1); build.add_argument("--tokenizer-type",choices=["unicode_grapheme","unicode_codepoint"],default="unicode_grapheme")
@@ -169,6 +172,10 @@ def main():
         return
     if args.command=="import-reviewed-research":
         result=import_reviewed_research(args.input,args.output)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="passed" else 1)
+    if args.command=="verify-import-manifest":
+        result=verify_import_manifest(args.input,args.manifest)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="passed" else 1)
     if args.command=="validate-corpus":
