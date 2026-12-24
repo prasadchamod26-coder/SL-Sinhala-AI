@@ -51,6 +51,9 @@ def build_licence_review_template(source_id):
         "source_url": source["url"],
         "catalogue_licence": source.get("license"),
         "catalogue_licence_version": source.get("license_version"),
+        "catalogue_evidence_url": source.get("evidence_url"),
+        "catalogue_evidence_checked_at": source.get("evidence_checked_at"),
+        "catalogue_evidence_level": source.get("evidence_level"),
         "intended_use": "commercial_model_training_and_related_products",
         "reviewer": None,
         "reviewer_role": None,
@@ -90,6 +93,9 @@ def validate_licence_review(payload):
             "source_url": source.get("url"),
             "catalogue_licence": source.get("license"),
             "catalogue_licence_version": source.get("license_version"),
+            "catalogue_evidence_url": source.get("evidence_url"),
+            "catalogue_evidence_checked_at": source.get("evidence_checked_at"),
+            "catalogue_evidence_level": source.get("evidence_level"),
         }
         for field, value in expected.items():
             if payload.get(field) != value:

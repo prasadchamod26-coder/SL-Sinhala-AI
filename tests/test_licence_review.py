@@ -67,6 +67,13 @@ class LicenceReviewTests(unittest.TestCase):
         self.assertFalse(result["review_complete"])
         self.assertTrue(any("missing review dimension" in error for error in result["errors"]))
 
+    def test_catalogue_evidence_snapshot_cannot_be_changed(self):
+        payload = self.complete()
+        payload["catalogue_evidence_url"] = "https://example.org/other-licence"
+        result = validate_licence_review(payload)
+        self.assertFalse(result["review_complete"])
+        self.assertTrue(any("catalogue_evidence_url must match" in error for error in result["errors"]))
+
     def test_input_cannot_self_approve(self):
         payload = self.complete()
         payload["rights_verified"] = True

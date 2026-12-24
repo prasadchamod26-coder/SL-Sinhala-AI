@@ -48,6 +48,8 @@ The candidate patch bundle tool packages complete candidate source and never app
     python main.py discover-sources --commercial-only --output reports/sinhala-sources.json
     python main.py prepare-wikimedia-review --output reports/wikimedia-sinhala-review.json
     python main.py validate-wikimedia-review reports/wikimedia-sinhala-review.json --output reports/wikimedia-review-validation.json
+    python main.py prepare-licence-review openslr-slr52-sinhala --output reports/openslr-rights-review.json
+    python main.py validate-licence-review reports/openslr-rights-review.json --output reports/openslr-rights-validation.json
     python main.py verify-sources
     python main.py verify-sources --input reports/sinhala-sources.json --output reports/source-verification.json
     python main.py import-reviewed-research data/web-research/research_records.jsonl data/reviewed-corpus.jsonl
