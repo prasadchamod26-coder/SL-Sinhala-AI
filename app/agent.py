@@ -81,9 +81,9 @@ class SeedAgent:
         except ValueError as exc:
             return f"Feature draft සමාලෝචනය කළ නොහැක: {exc}"
         return (
-            f"{result['feature_name']} draft වාර්තාව නැවත පරීක්ෂා කළා.\\n"
-            f"වාර්තාව: {result['report_path']}\\n"
-            "Digest, allowlist සහ AST පරීක්ෂා සාර්ථකයි.\\n"
+            f"{result['feature_name']} draft වාර්තාව නැවත පරීක්ෂා කළා.\n"
+            f"වාර්තාව: {result['report_path']}\n"
+            "Digest, allowlist සහ AST පරීක්ෂා සාර්ථකයි.\n"
             "ආරක්ෂාව: code ධාවනය කළේවත් යෙදුවේවත් නැහැ; මිනිස් අනුමැතිය තවම අවශ්‍යයි."
         )
 
