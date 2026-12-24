@@ -149,9 +149,9 @@ def build_stage3_agent_packet(registry_path, output_dir="reports/stage3-agent"):
                     "Hello,\n\nI am developing SL-Sinhala-AI, an independent Sinhala-language AI project. "
                     "Please confirm whether you own or control the rights to this exact resource and whether "
                     "commercial AI training is permitted. Please specify licence, scope, attribution, retention, "
-                    "privacy, consent, deletion and redistribution conditions.\\n\\n"
+                    "privacy, consent, deletion and redistribution conditions.\n\n"
                     "No material will be downloaded or used for training unless the relevant rights and privacy "
-                    "requirements are confirmed in writing. This inquiry accepts no fee or contract.\\n\\nThank you."
+                    "requirements are confirmed in writing. This inquiry accepts no fee or contract.\n\nThank you."
                 ),
                 "source_id": dossier["source_id"],
                 "contact_evidence_urls": dossier["contact_evidence_urls"],
@@ -174,7 +174,7 @@ def build_stage3_agent_packet(registry_path, output_dir="reports/stage3-agent"):
     report_path = target / "stage3-agent-latest.json"
     if report_path.is_symlink():
         raise ValueError("refusing symlink report")
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                            encoding="utf-8")
     return report
 
