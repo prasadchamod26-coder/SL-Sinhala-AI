@@ -65,8 +65,9 @@ class AutonomousSinhalaLearningTests(unittest.TestCase):
             self.assertEqual(metadata.call_count, 1)
 
     def test_metadata_fetch_rejects_untrusted_hosts(self):
-        with self.assertRaises(ValueError):
-            _metadata_for({"url": "https://example.com/dataset"})
+        result = _metadata_for({"url": "https://example.com/dataset"})
+        self.assertEqual(result["kind"], "unsupported_public_metadata")
+        self.assertEqual(result["metadata_error"], "host_not_supported")
 
     def test_report_refresh_does_not_overwrite_registry_history(self):
         with tempfile.TemporaryDirectory() as directory:
