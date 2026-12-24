@@ -40,6 +40,8 @@ def run_chat():
     print("පිටවීමට exit ලියන්න. මෙය දේශීය සැලසුම් සහ මතක පද්ධතියකි.")
     while True:
         text=input("\nඔබ: ").strip()
+        if not text:
+            continue
         if text.lower()=="exit": print("SL Sinhala AI: නැවත හමුවෙමු."); break
         print("\nSL Sinhala AI:",agent.handle(text))
 
