@@ -191,6 +191,9 @@ class SeedAgent:
                 "ස්වාධීනව නව කරුණු තේරුම් ගැනීමට හැකියාව නැහැ."
             )
 
+        if lowered.startswith(("මතකයෙන් සොයන්න:", "search memory:", "memory search:")):
+            return self._memory_search_reply(cleaned.split(":", 1)[1].strip())
+
         if lowered in {"review-feature-draft", "review feature draft", "draft-review", "draft සමාලෝචනය"}:
             return self._feature_review_reply()
 
