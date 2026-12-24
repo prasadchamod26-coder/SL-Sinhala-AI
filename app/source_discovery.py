@@ -100,6 +100,31 @@ SOURCE_CATALOG = [
         "notes": "Useful source map for identifying component corpora; do not ingest the aggregate as one commercial training set.",
     },
     {
+        "source_id": "sl-parliamentary-hansard-17-26",
+        "availability_status": "public_dataset_card_claims_apache_2_0_pending_source_rights_review",
+        "evidence_checked_at": "2026-12-24",
+        "row_count_reported": 19699,
+        "title": "Sri Lanka Parliamentary Hansard (2017-2026)",
+        "url": "https://huggingface.co/datasets/sl-parliamentary-nlp/sl-parliamentary-hansard-17-26",
+        "evidence_url": "https://huggingface.co/datasets/sl-parliamentary-nlp/sl-parliamentary-hansard-17-26",
+        "upstream_source_url": "https://www.parliament.lk/en/business-of-parliament/hansards",
+        "language": "multilingual-si-ta-en",
+        "modality": "text",
+        "license": "apache-2.0",
+        "license_version": "Apache-2.0 claimed by dataset card; no separate LICENSE file observed in repository listing",
+        "commercial_use": "hold_pending_underlying_hansard_rights_and_license_scope_review",
+        "restrictions": [
+            "Do not add Apache-2.0 to the production corpus allowlist until licence scope and provenance are independently verified",
+            "Confirm the dataset publisher has authority to license underlying Hansard text",
+            "Review parliamentary source terms, copyright/database rights and model-training scope",
+            "Review named speaker metadata and political-content risks",
+            "Do not use for political stance, legal, electoral or policy decisions without source verification"
+        ],
+        "evidence_level": "dataset_card_license_claim_and_declared_public_hansard_provenance",
+        "priority": "high_for_bounded_pilot_after_rights_review",
+        "notes": "The Hugging Face dataset card declares Apache-2.0 and reports 19,699 rows of Sinhala, Tamil, English and code-mixed parliamentary speeches from 2017-2026. It identifies the Parliament Hansard archive as the underlying source and includes speaker names. The visible repository listing contains README.md, .gitattributes and Parquet data but no separate LICENSE file. A dataset-card licence label alone does not establish the publisher's authority to relicense all underlying official Hansard content. Candidate only: rights_verified=false, privacy_review=false, training_eligible=false. No data downloaded or used for training.",
+    },
+    {
         "source_id": "ldc-lorelei-sinhala-2025",
         "title": "LORELEI Sinhala Incident Language Pack",
         "url": "https://catalog.ldc.upenn.edu/LDC2025T17",
@@ -142,7 +167,7 @@ def discover_sources(*, commercial_only=False, modality=None, output_path=None):
         candidates.append(record)
     result = {
         "status": "completed",
-        "catalog_version": 2,
+        "catalog_version": 3,
         "candidate_count": len(candidates),
         "candidates": candidates,
         "excluded": excluded,
