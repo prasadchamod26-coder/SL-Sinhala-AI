@@ -1,7 +1,7 @@
 # SL Sinhala AI — licence and rights desk review
 
 **Review date:** 2026-12-24  
-**Scope:** Every source currently listed in `app/source_discovery.py` (28 catalogue entries).  
+**Scope:** Every source currently listed in `app/source_discovery.py` (29 catalogue entries).  
 **Intended use assessed:** commercial model training and related revenue-generating products.  
 **Review type:** public-evidence desk review, not legal advice or a legal opinion.
 
@@ -64,7 +64,7 @@ The catalogue has now been screened source-by-source for licence identity, comme
 
 ## Final milestone decision
 
-**Milestone 2 — Licence and rights desk review: COMPLETE (10% contribution).** All 28 catalogue entries have a documented source-specific disposition: reject, hold, item-level review, or non-corpus/discovery-only. This means the screening work is complete; it does **not** mean any source has been legally cleared.
+**Milestone 2 — Licence and rights desk review: COMPLETE (10% contribution).** All 29 catalogue entries have a documented source-specific disposition: reject, hold, item-level review, or non-corpus/discovery-only. This means the screening work is complete; it does **not** mean any source has been legally cleared.
 
 - `rights_verified`: false for every source.
 - `privacy_review`: false for every source (handled as its own milestone).
