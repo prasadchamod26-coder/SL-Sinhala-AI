@@ -9,7 +9,8 @@ from app.word_embeddings import build_context_pairs, build_vocabulary, tokenize_
 class SinhalaWordEmbeddingTests(unittest.TestCase):
     def test_tokenize_words_normalizes_and_keeps_sinhala_words(self):
         tokens = tokenize_words("සිංහල භාෂාව, ශ්‍රී ලංකාව!")
-        self.assertEqual(tokens, ["සිංහල", "භාෂාව", "ශ්‍රී", "ලංකාව"])\n        self.assertEqual(tokenize_words("සිංහල\u200dභාෂාව"), ["සිංහල\u200dභාෂාව"])
+        self.assertEqual(tokens, ["සිංහල", "භාෂාව", "ශ්‍රී", "ලංකාව"])
+        self.assertEqual(tokenize_words("සිංහල‍භාෂාව"), ["සිංහල‍භාෂාව"])
 
     def test_vocabulary_is_deterministic(self):
         texts = ["සිංහල භාෂාව සිංහල", "භාෂාව අපේ"]
