@@ -6,14 +6,15 @@ from app.source_verification import verify_source_candidate, verify_source_catal
 
 class SourceVerificationTests(unittest.TestCase):
     def test_valid_candidate_passes_metadata_only_and_stays_unapproved(self):
-        result = verify_source_candidate(SOURCE_CATALOG[0])
+        candidate = next(item for item in SOURCE_CATALOG
+                         if item["source_id"] == "openslr-slr52-sinhala")
+        result = verify_source_candidate(candidate)
         self.assertTrue(result["checks_passed"])
         self.assertEqual(result["status"], "candidate_requires_human_approval")
         self.assertFalse(result["rights_verified"])
         self.assertFalse(result["privacy_review"])
         self.assertFalse(result["training_eligible"])
         self.assertFalse(result["legal_determination_made"])
-
 
     def test_unavailable_source_is_not_presented_as_ingestable(self):
         candidate = next(item for item in SOURCE_CATALOG
@@ -31,7 +32,7 @@ class SourceVerificationTests(unittest.TestCase):
             self.assertIn("licence", " ".join(result["findings"]))
 
     def test_rejects_http_credentials_and_bad_evidence_urls(self):
-        candidate = dict(SOURCE_CATALOG[0], url="http://example.org/data",
+        candidate = dict(SOURCE_CATALOG[1], url="http://example.org/data",
                          evidence_url="https://user:pass@example.org/license")
         result = verify_source_candidate(candidate)
         self.assertFalse(result["checks_passed"])
@@ -39,7 +40,7 @@ class SourceVerificationTests(unittest.TestCase):
         self.assertTrue(any("evidence URL" in item for item in result["findings"]))
 
     def test_commercial_use_must_match_licence_profile(self):
-        candidate = dict(SOURCE_CATALOG[0], commercial_use="unrestricted")
+        candidate = dict(SOURCE_CATALOG[1], commercial_use="unrestricted")
         result = verify_source_candidate(candidate)
         self.assertFalse(result["checks_passed"])
         self.assertTrue(any("commercial-use" in item for item in result["findings"]))

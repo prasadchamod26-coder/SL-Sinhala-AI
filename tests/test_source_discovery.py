@@ -29,13 +29,13 @@ class SourceDiscoveryTests(unittest.TestCase):
         self.assertTrue(result["candidates"])
         self.assertTrue(all(item["modality"] == "text" for item in result["candidates"]))
 
-
     def test_catalog_flags_unavailable_and_low_readiness_sources(self):
         result = discover_sources()
         by_id = {item["source_id"]: item for item in result["candidates"]}
-        lirne = by_id["lirneasia-facebook-decade-corpora"]
-        self.assertEqual(lirne["availability_status"], "corpus_files_removed_from_public_access")
-        self.assertEqual(lirne["priority"], "low")
+        excluded_by_id = {item["source_id"]: item for item in result["excluded"]}
+        self.assertNotIn("lirneasia-facebook-decade-corpora", by_id)
+        self.assertEqual(excluded_by_id["lirneasia-facebook-decade-corpora"]["reason"],
+                         "corpus files removed from public access")
         common = by_id["mozilla-common-voice-spontaneous-sinhala-6"]
         self.assertEqual(common["validated_transcriptions"], 0)
         self.assertEqual(common["untranscribed_clips"], 58)
