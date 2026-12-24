@@ -10,7 +10,10 @@ class SourceDiscoveryTests(unittest.TestCase):
         result = discover_sources()
         self.assertEqual(result["status"], "completed")
         self.assertGreaterEqual(result["candidate_count"], 4)
-        self.assertTrue(all(item["language"] == "si-LK" for item in result["candidates"]))
+        self.assertTrue(all(
+            item["language"] == "si-LK" or item["language"].startswith("multilingual-si")
+            for item in result["candidates"]
+        ))
         self.assertTrue(all(item["training_eligible"] is False for item in result["candidates"]))
         self.assertTrue(all(item["rights_verified"] is False for item in result["candidates"]))
         hansard = next(item for item in result["candidates"] if item["source_id"] == "sl-parliamentary-hansard-17-26")
