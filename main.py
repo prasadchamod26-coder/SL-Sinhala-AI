@@ -31,6 +31,7 @@ from app.licence_review import validate_licence_review, write_licence_review_tem
 from app.automated_licence_screening import write_licence_screening_report
 from app.automated_privacy_legal_review import write_privacy_legal_report
 from app.approval_workflow import run_approval_workflow
+from app.stage3_agent import run_stage3_agent
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -95,6 +96,9 @@ def main():
     approval_flow.add_argument("--source-approval-dir",default="data/approvals/source-inbox")
     approval_flow.add_argument("--reviewed-records",default="data/approved/research-records.jsonl")
     approval_flow.add_argument("--report",default="reports/approval-resume-latest.json")
+    stage3_agent=sub.add_parser("run-stage3-agent",help="Research public source contacts, prepare unsent permission requests, check approval evidence and resume safe processing")
+    stage3_agent.add_argument("--registry",default="data/research/source-registry.jsonl")
+    stage3_agent.add_argument("--output-dir",default="reports/stage3-agent")
     rights=sub.add_parser("prepare-licence-review",help="Create a blank source-specific rights review worksheet; does not approve use")
     rights.add_argument("source_id")
     rights.add_argument("--output",required=True)
@@ -228,6 +232,10 @@ def main():
         result=validate_wikimedia_review_file(args.input,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["review_complete"] else 1)
+    if args.command=="run-stage3-agent":
+        result=run_stage3_agent(registry_path=args.registry,output_dir=args.output_dir)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="completed" else 1)
     if args.command=="run-approval-workflow":
         result=run_approval_workflow(
             registry_path=args.registry,
