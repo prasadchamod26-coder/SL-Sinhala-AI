@@ -8,7 +8,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from app.dataset import prepare_corpus
+from app.dataset import prepare_corpus, verify_prepared_dataset
 from app.neural_model import train_neural_model
 from app.language_model import read_texts
 from app.tokenizer import TOKENIZER_TYPES
@@ -93,6 +93,15 @@ def run_learning_cycle(corpus_path, workspace, *, epochs=3, batch_size=16,
     report = prepare_corpus(corpus_path, prepared_dir)
     if report.get("status") != "passed":
         return {"status": "rejected", "validation": report}
+
+    integrity = verify_prepared_dataset(prepared_dir)
+    if integrity.get("status") != "passed":
+        return {
+            "status": "blocked",
+            "reason": "prepared dataset integrity verification failed",
+            "integrity": integrity,
+            "validation": report,
+        }
 
     split_counts = report.get("split_counts", {})
     if any(split_counts.get(name, 0) < 1 for name in ("train", "validation", "test")):

@@ -62,6 +62,27 @@ class LearningEngineTests(unittest.TestCase):
                 "vocab.json", "neural_model.pt", "neural_metrics.json"
             })
 
+
+    def test_tampered_prepared_dataset_never_starts_training(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            corpus = root / "corpus.jsonl"
+            self._write_corpus(corpus)
+            from app.dataset import prepare_corpus as real_prepare
+
+            def tamper_after_prepare(source, output):
+                report = real_prepare(source, output)
+                with (output / "train.jsonl").open("a", encoding="utf-8") as stream:
+                    stream.write("{}\\n")
+                return report
+
+            with patch("app.learning_engine.prepare_corpus", side_effect=tamper_after_prepare):
+                with patch("app.learning_engine.train_neural_model") as trainer:
+                    result = run_learning_cycle(corpus, root / "learning", epochs=1)
+            self.assertEqual(result["status"], "blocked")
+            self.assertIn("integrity", result)
+            trainer.assert_not_called()
+
     def test_rejected_corpus_never_starts_training(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
