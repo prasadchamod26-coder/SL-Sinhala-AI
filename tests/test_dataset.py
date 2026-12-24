@@ -22,6 +22,18 @@ class DatasetTests(unittest.TestCase):
     def test_splits_are_stable_and_complete(self):
         rows=validate_records([sample(str(i),f"සිංහල පරීක්ෂණ වාක්‍ය අංකය {i} සඳහා දත්ත මෙහි ඇත.") for i in range(30)])["valid_records"]
         a=split_records(rows); self.assertEqual(a,split_records(rows)); self.assertEqual(sum(map(len,a.values())),30)
+        self.assertEqual([len(a[name]) for name in ("train","validation","test")],[24,3,3])
+
+    def test_small_valid_corpora_never_leave_a_split_empty(self):
+        for count in (3,4,5,9):
+            rows=validate_records([sample(str(i),f"සිංහල දත්ත වාක්‍ය අංකය {i} සඳහා පුහුණු පරීක්ෂණ අන්තර්ගතය.") for i in range(count)])["valid_records"]
+            splits=split_records(rows)
+            self.assertEqual(sum(len(items) for items in splits.values()),count)
+            self.assertTrue(all(splits[name] for name in ("train","validation","test")),count)
+
+    def test_split_ratios_are_validated(self):
+        with self.assertRaises(ValueError): split_records([],train=.9,validation=.2)
+
     def test_invalid_input_writes_no_splits(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder); source=root/"input.jsonl"

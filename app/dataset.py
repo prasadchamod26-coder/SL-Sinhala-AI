@@ -56,12 +56,29 @@ def validate_records(rows):
     return {"valid_records":valid,"errors":errors,"duplicate_texts_removed":duplicates,"input_count":len(rows)}
 
 def split_records(rows,train=.8,validation=.1):
-    if not 0<train<1 or not 0<=validation<1 or train+validation>=1: raise ValueError("invalid split ratios")
-    result={"train":[],"validation":[],"test":[]}
-    for row in rows:
-        bucket=int(hashlib.sha256(row["text_sha256"].encode()).hexdigest()[:8],16)/0xffffffff
-        key="train" if bucket<train else "validation" if bucket<train+validation else "test"
-        result[key].append(row)
+    """Create deterministic, approximately proportional splits without empty partitions when n >= 3."""
+    if not 0<train<1 or not 0<=validation<1 or train+validation>=1:
+        raise ValueError("invalid split ratios")
+    names=("train","validation","test")
+    ratios=(train,validation,1-train-validation)
+    count=len(rows)
+    counts=[int(count*ratio) for ratio in ratios]
+    remainder=count-sum(counts)
+    order=sorted(range(3),key=lambda i:(-(count*ratios[i]-counts[i]),i))
+    for index in order[:remainder]:
+        counts[index]+=1
+    if count>=3:
+        for empty in (i for i,value in enumerate(counts) if value==0):
+            donor=max((i for i,value in enumerate(counts) if value>1),
+                      key=lambda i:(counts[i],-i))
+            counts[donor]-=1
+            counts[empty]+=1
+    ordered=sorted(rows,key=lambda row:row["text_sha256"])
+    result={name:[] for name in names}
+    start=0
+    for name,size in zip(names,counts):
+        result[name]=ordered[start:start+size]
+        start+=size
     return result
 
 def prepare_corpus(input_path,output_dir):

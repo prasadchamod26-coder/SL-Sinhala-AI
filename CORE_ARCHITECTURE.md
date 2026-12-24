@@ -15,7 +15,7 @@ The initial goal seed now explicitly records this 12-month revenue objective. Ex
 - Curated Sinhala source discovery catalog with licence/use restrictions and modality filters; discovery never marks rights as verified or sources as training-ready.
 - Source metadata verification checks canonical licence profiles, commercial-use consistency, HTTPS evidence URL syntax and required restrictions. It is not a legal determination and never approves rights, privacy or training eligibility.
 - Explicit human-reviewed research-to-corpus bridge; web extracts cannot enter training until content review, approved licence, quality score, rights evidence and privacy review are supplied.
-- NFC-normalized Sinhala grapheme-cluster tokenizer baseline (combining marks, virama conjuncts and joiners kept together), with explicit legacy Unicode-codepoint mode; bigram and GRU evaluation report held-out unknown-token rates.
+- NFC-normalized Sinhala grapheme-cluster tokenizer baseline (combining marks, virama conjuncts and joiners kept together), with explicit legacy Unicode-codepoint mode; bigram and GRU evaluation report held-out unknown-token rates. Corpus splits are deterministic and approximately proportional, with all three partitions populated whenever at least three valid unique records exist.
 - Read-only Python AST inventory, heuristic risk checks, dependency graph, function call graph and limited data-flow hints.
 - Evidence-backed diagnostic cases and deterministic repair plans.
 - Candidate patch bundle packaging: validates explicitly supplied full-file source, computes SHA-256 base/candidate hashes, creates unified diffs and provides a human review checklist.
