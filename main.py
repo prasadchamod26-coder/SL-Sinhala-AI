@@ -30,6 +30,7 @@ from app.safe_output import write_json_new
 from app.licence_review import validate_licence_review, write_licence_review_template
 from app.automated_licence_screening import write_licence_screening_report
 from app.automated_privacy_legal_review import write_privacy_legal_report
+from app.approval_workflow import run_approval_workflow
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -88,6 +89,12 @@ def main():
     privacy_legal=sub.add_parser("review-privacy-legal",help="Automatically triage privacy/legal risks and missing evidence; never grants approval")
     privacy_legal.add_argument("--registry",default="data/research/source-registry.jsonl")
     privacy_legal.add_argument("--output",default="reports/automated-privacy-legal-review-latest.json")
+    approval_flow=sub.add_parser("run-approval-workflow",help="Validate human approval inbox and resume safe corpus processing when all gates and approved records are present")
+    approval_flow.add_argument("--registry",default="data/research/source-registry.jsonl")
+    approval_flow.add_argument("--project-approval",default="data/approvals/stage-3-project-approval.json")
+    approval_flow.add_argument("--source-approval-dir",default="data/approvals/source-inbox")
+    approval_flow.add_argument("--reviewed-records",default="data/approved/research-records.jsonl")
+    approval_flow.add_argument("--report",default="reports/approval-resume-latest.json")
     rights=sub.add_parser("prepare-licence-review",help="Create a blank source-specific rights review worksheet; does not approve use")
     rights.add_argument("source_id")
     rights.add_argument("--output",required=True)
@@ -221,6 +228,21 @@ def main():
         result=validate_wikimedia_review_file(args.input,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["review_complete"] else 1)
+    if args.command=="run-approval-workflow":
+        result=run_approval_workflow(
+            registry_path=args.registry,
+            project_approval_path=args.project_approval,
+            source_approval_dir=args.source_approval_dir,
+            reviewed_records_path=args.reviewed_records,
+            report_path=args.report,
+        )
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"] in {
+            "waiting_for_human_approval", "waiting_for_authorized_records",
+            "waiting_for_source_registry", "training_ready_corpus_created",
+            "blocked_at_stage_3", "blocked_at_stage_4_or_5",
+            "blocked_at_stage_5", "blocked_at_stage_6_to_10", "blocked_at_stage_11"
+        } else 1)
     if args.command=="review-privacy-legal":
         result=write_privacy_legal_report(args.output,registry_path=args.registry)
         print(json.dumps(result,ensure_ascii=False,indent=2))
