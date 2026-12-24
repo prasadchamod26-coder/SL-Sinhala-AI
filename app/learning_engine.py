@@ -73,6 +73,22 @@ def run_learning_cycle(corpus_path, workspace, *, epochs=3, batch_size=16,
     if tokenizer_type not in TOKENIZER_TYPES:
         raise ValueError("unsupported tokenizer type")
 
+    parameters = {
+        "epochs": epochs, "batch_size": batch_size, "sequence_length": sequence_length,
+        "embedding_dim": embedding_dim, "hidden_size": hidden_size,
+        "learning_rate": learning_rate, "seed": seed, "tokenizer_type": tokenizer_type,
+    }
+    corpus_hash = _sha256(corpus_path)
+    candidate_id = hashlib.sha256(
+        (corpus_hash + json.dumps(parameters, sort_keys=True)).encode("utf-8")
+    ).hexdigest()[:16]
+    candidate_dir = workspace / "candidates" / candidate_id
+    if candidate_dir.is_symlink():
+        return {"status": "blocked", "reason": "candidate path is a symlink"}
+    if candidate_dir.exists():
+        return {"status": "candidate_exists", "candidate_id": candidate_id,
+                "candidate_dir": str(candidate_dir), "activated": False}
+
     prepared_dir = workspace / "prepared"
     report = prepare_corpus(corpus_path, prepared_dir)
     if report.get("status") != "passed":
@@ -88,20 +104,6 @@ def run_learning_cycle(corpus_path, workspace, *, epochs=3, batch_size=16,
 
     for name in ("train", "validation", "test"):
         read_texts(prepared_dir / f"{name}.jsonl")
-
-    parameters = {
-        "epochs": epochs, "batch_size": batch_size, "sequence_length": sequence_length,
-        "embedding_dim": embedding_dim, "hidden_size": hidden_size,
-        "learning_rate": learning_rate, "seed": seed, "tokenizer_type": tokenizer_type,
-    }
-    corpus_hash = _sha256(corpus_path)
-    candidate_id = hashlib.sha256(
-        (corpus_hash + json.dumps(parameters, sort_keys=True)).encode("utf-8")
-    ).hexdigest()[:16]
-    candidate_dir = workspace / "candidates" / candidate_id
-    if candidate_dir.exists():
-        return {"status": "candidate_exists", "candidate_id": candidate_id,
-                "candidate_dir": str(candidate_dir), "activated": False}
 
     candidate_dir.parent.mkdir(parents=True, exist_ok=True)
     staging_dir = Path(tempfile.mkdtemp(prefix=f".{candidate_id}.", dir=candidate_dir.parent))
