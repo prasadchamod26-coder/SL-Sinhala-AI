@@ -15,6 +15,9 @@ def import_reviewed_research(input_path, output_path):
     input_path, output_path = Path(input_path), Path(output_path)
     if not input_path.is_file():
         return {"status": "blocked", "reason": "research records file does not exist", "imported": 0}
+    if output_path.exists():
+        return {"status": "blocked", "reason": "output file already exists; refusing to overwrite",
+                "imported": 0, "output_written": False}
     if input_path.resolve() == output_path.resolve():
         return {"status": "blocked", "reason": "input and output paths must be different", "imported": 0,
                 "output_written": False}
@@ -63,10 +66,10 @@ def import_reviewed_research(input_path, output_path):
     output_path.parent.mkdir(parents=True, exist_ok=True)
     created = False
     try:
-        with output_path.open("x", encoding="utf-8", newline="\\n") as stream:
+        with output_path.open("x", encoding="utf-8", newline="\n") as stream:
             created = True
             for row in rows:
-                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
     except FileExistsError:
         return {"status": "blocked", "reason": "output file already exists; refusing to overwrite",
                 "imported": 0, "output_written": False}
