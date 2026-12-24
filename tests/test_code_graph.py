@@ -49,10 +49,10 @@ class CodeGraphTests(unittest.TestCase):
             root = Path(folder)
             (root / "app").mkdir()
             source = (
-                "class Handler:\\n"
-                "    def run(self):\\n"
-                "        self.value: str = input()\\n"
-                "        eval(self.value)\\n"
+                "class Handler:\n"
+                "    def run(self):\n"
+                "        self.value: str = input()\n"
+                "        eval(self.value)\n"
             )
             (root / "app" / "handler.py").write_text(source, encoding="utf-8")
             report = inspect_project(root)
@@ -64,10 +64,10 @@ class CodeGraphTests(unittest.TestCase):
             root = Path(folder)
             (root / "app").mkdir()
             source = (
-                "class Handler:\\n"
-                "    def run(self):\\n"
-                "        self.value: str = 'fixed expression'\\n"
-                "        eval(self.value)\\n"
+                "class Handler:\n"
+                "    def run(self):\n"
+                "        self.value: str = 'fixed expression'\n"
+                "        eval(self.value)\n"
             )
             (root / "app" / "handler.py").write_text(source, encoding="utf-8")
             report = inspect_project(root)
