@@ -65,7 +65,7 @@ class AutomatedLicenceScreeningTests(unittest.TestCase):
         })
         self.assertEqual(row["disposition"], "unavailable")
 
-    def test_duplicate_source_ids_fail(self):
+    def test_item_level_permission_is_explicitly_held(self):\n        row = screen_source({\n            "source_id": "item", "url": "https://example.org/book",\n            "license": "item_specific_copyright_or_permission",\n            "commercial_use": "hold_item_level_permission_required",\n            "evidence_url": "https://example.org/rights",\n        })\n        self.assertEqual(row["disposition"], "hold_item_level_review")\n\n    def test_duplicate_source_ids_fail(self):
         item = {"source_id": "dup", "url": "https://example.org"}
         with self.assertRaises(ValueError):
             build_licence_screening_report([item, item])
