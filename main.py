@@ -21,6 +21,7 @@ from app.sinhala_learning_agent import build_sinhala_learning_plan
 from app.source_research import read_search_results, prepare_permission_drafts
 from app.public_search import search_public_sinhala_sources
 from app.autonomous_sinhala_learning import run_autonomous_learning_cycle
+from app.autonomous_data_engine import run_autonomous_data_engine
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
@@ -55,6 +56,15 @@ def main():
     auto_cycle.add_argument("--query",action="append",default=None)
     auto_cycle.add_argument("--registry",default="data/research/source-registry.jsonl")
     auto_cycle.add_argument("--report",default="reports/autonomous-sinhala-learning-latest.json")
+    data_engine=sub.add_parser("run-autonomous-sinhala-data-engine",help="Discover sources and process only explicitly human-approved Sinhala corpus records")
+    data_engine.add_argument("--limit",type=int,default=5)
+    data_engine.add_argument("--registry",default="data/research/source-registry.jsonl")
+    data_engine.add_argument("--discovery-report",default="reports/autonomous-sinhala-learning-latest.json")
+    data_engine.add_argument("--approval",default="data/approvals/stage-3-project-approval.json")
+    data_engine.add_argument("--reviewed-records",default="data/approved/research-records.jsonl")
+    data_engine.add_argument("--imported",default="data/corpus/approved-corpus.jsonl")
+    data_engine.add_argument("--prepared-dir",default="data/training-ready")
+    data_engine.add_argument("--report",default="reports/autonomous-data-engine-latest.json")
     live_search=sub.add_parser("search-sinhala-sources",help="Search free public sources (GitHub, Hugging Face and Sinhala Wikipedia); prints transient leads without saving them")
     live_search.add_argument("--query",action="append",default=None,help="Search query; repeat to add queries")
     live_search.add_argument("--limit",type=int,default=5,help="Maximum results per provider and query (1-10)")
@@ -161,6 +171,22 @@ def main():
         result=run_autonomous_learning_cycle(args.registry,args.report,args.limit,args.query)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="completed" else 1)
+    if args.command=="run-autonomous-sinhala-data-engine":
+        result=run_autonomous_data_engine(
+            registry_path=args.registry,
+            discovery_report_path=args.discovery_report,
+            approval_path=args.approval,
+            reviewed_records_path=args.reviewed_records,
+            imported_path=args.imported,
+            prepared_dir=args.prepared_dir,
+            report_path=args.report,
+            limit=args.limit,
+        )
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"] in {
+            "blocked_at_stage_3", "waiting_for_approved_records",
+            "training_ready_corpus_created"
+        } else 1)
     if args.command=="search-sinhala-sources":
         result=search_public_sinhala_sources(queries=args.query,limit=args.limit)
         print(json.dumps(result,ensure_ascii=False,indent=2))
