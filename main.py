@@ -36,12 +36,12 @@ from app.stage3_agent import run_stage3_agent
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
     agent=SeedAgent(Memory(DATABASE_PATH))
-    print("\\nSL Sinhala AI — Independent Core v0.3")
+    print("\nSL Sinhala AI — Independent Core v0.3")
     print("පිටවීමට exit ලියන්න. මෙය දේශීය සැලසුම් සහ මතක පද්ධතියකි.")
     while True:
-        text=input("\\nඔබ: ").strip()
+        text=input("\nඔබ: ").strip()
         if text.lower()=="exit": print("SL Sinhala AI: නැවත හමුවෙමු."); break
-        print("\\nSL Sinhala AI:",agent.handle(text))
+        print("\nSL Sinhala AI:",agent.handle(text))
 
 def main():
     parser=argparse.ArgumentParser(description="SL Sinhala AI independent core")
@@ -332,7 +332,7 @@ def main():
         rendered=json.dumps(report,ensure_ascii=False,indent=2)
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
-            output_path.write_text(rendered+"\\n",encoding="utf-8")
+            output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         raise SystemExit(0 if report["status"]=="passed" else 1)
     if args.command=="diagnose-code":
@@ -346,7 +346,7 @@ def main():
         rendered=json.dumps(result,ensure_ascii=False,indent=2)
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
-            output_path.write_text(rendered+"\\n",encoding="utf-8")
+            output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="plan-repairs":
@@ -363,7 +363,7 @@ def main():
         rendered=json.dumps(result,ensure_ascii=False,indent=2)
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
-            output_path.write_text(rendered+"\\n",encoding="utf-8")
+            output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="build-repair-drafts":
@@ -373,7 +373,7 @@ def main():
         report["bundles_queued"]=bool(args.queue)
         rendered=json.dumps(report,ensure_ascii=False,indent=2)
         output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
-        output_path.write_text(rendered+"\\n",encoding="utf-8")
+        output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="draft-repair":
@@ -392,7 +392,7 @@ def main():
         bundle["draft"]["candidate_source_included_in_bundle"]=True
         rendered=json.dumps(bundle,ensure_ascii=False,indent=2)
         output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
-        output_path.write_text(rendered+"\\n",encoding="utf-8")
+        output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="package-candidate":
@@ -403,7 +403,7 @@ def main():
         bundle["approval_id"]=approval_id
         rendered=json.dumps(bundle,ensure_ascii=False,indent=2)
         output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
-        output_path.write_text(rendered+"\\n",encoding="utf-8")
+        output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         return
     if args.command=="validate-candidate":
@@ -431,7 +431,7 @@ def main():
         rendered=json.dumps(result,ensure_ascii=False,indent=2)
         if args.output:
             output_path=Path(args.output); output_path.parent.mkdir(parents=True,exist_ok=True)
-            output_path.write_text(rendered+"\\n",encoding="utf-8")
+            output_path.write_text(rendered+"\n",encoding="utf-8")
         print(rendered)
         return
     run_chat()
