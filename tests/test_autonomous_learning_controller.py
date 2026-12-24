@@ -38,6 +38,11 @@ class AutonomousLearningControllerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             registry = root / "registry.jsonl"
+            registry.write_text(
+                '{"url":"https://github.com/example/old","title":"old",'
+                '"public_metadata":{"archived":true}}\\n',
+                encoding="utf-8",
+            )
             report = root / "report.json"
             with patch(
                 "app.autonomous_learning_controller.run_autonomous_learning_cycle",
@@ -50,6 +55,9 @@ class AutonomousLearningControllerTests(unittest.TestCase):
             self.assertEqual(result["stages"]["1_source_discovery"], "completed")
             self.assertEqual(result["stages"]["4_authorized_acquisition"], "not_completed")
             self.assertFalse(result["training_started"])
+            saved = registry.read_text(encoding="utf-8")
+            self.assertIn('"last_autonomous_decision": "abandon"', saved)
+            self.assertIn('"research_status": "abandoned"', saved)
 
 
 if __name__ == "__main__":
