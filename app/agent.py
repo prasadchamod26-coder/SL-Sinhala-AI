@@ -69,12 +69,12 @@ class SeedAgent:
                 "හමු වුණේ නැහැ."
             )
         return (
-            "මම මගේ Python ව්‍යාපෘති කේතය ස්ථිතිකව පරීක්ෂා කර candidate code සකස් කළා.\\n"
-            f"{detail}\\n"
-            f"වාර්තාව: {result['report_path']}\\n"
+            "මම මගේ Python ව්‍යාපෘති කේතය ස්ථිතිකව පරීක්ෂා කර candidate code සකස් කළා.\n"
+            f"{detail}\n"
+            f"වාර්තාව: {result['report_path']}\n"
             "සීමාව: දැනට mutable list/dict/set default දෝෂයට පමණක් ස්වයංක්‍රීය "
             "repair template එකක් තිබෙනවා; අලුත් ඕනෑම feature එකක් තනිවම ලිවීම "
-            "තවම කළ නොහැකියි.\\n"
+            "තවම කළ නොහැකියි.\n"
             "ආරක්ෂාව: මුල් source files වෙනස් කළේ නැහැ; candidate code ධාවනය "
             "හෝ යෙදවීම කළේ නැහැ. මිනිස් සමාලෝචනය අවශ්‍යයි."
         )
