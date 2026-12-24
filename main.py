@@ -77,7 +77,9 @@ def main():
     wiki_validate=sub.add_parser("validate-wikimedia-review",help="Check review worksheet completeness without granting rights or training approval")
     wiki_validate.add_argument("input",help="Completed human-review worksheet JSON")
     wiki_validate.add_argument("--output",default="reports/wikimedia-review-validation.json")
-    auto_rights=sub.add_parser("screen-licence-rights",help="Automatically screen every curated Sinhala source for licence and rights blockers; never approves use")\n    auto_rights.add_argument("--output",default="reports/automated-licence-screening-latest.json")\n    rights=sub.add_parser("prepare-licence-review",help="Create a blank source-specific rights review worksheet; does not approve use")
+    auto_rights=sub.add_parser("screen-licence-rights",help="Automatically screen every curated Sinhala source for licence and rights blockers; never approves use")
+    auto_rights.add_argument("--output",default="reports/automated-licence-screening-latest.json")
+    rights=sub.add_parser("prepare-licence-review",help="Create a blank source-specific rights review worksheet; does not approve use")
     rights.add_argument("source_id")
     rights.add_argument("--output",required=True)
     rights_validate=sub.add_parser("validate-licence-review",help="Check rights review worksheet completeness without granting approval")
@@ -206,7 +208,10 @@ def main():
         result=validate_wikimedia_review_file(args.input,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["review_complete"] else 1)
-    if args.command=="screen-licence-rights":\n        result=write_licence_screening_report(args.output)\n        print(json.dumps(result,ensure_ascii=False,indent=2))\n        raise SystemExit(0 if result["status"]=="completed" and result["screened_count"]==result["catalogue_count"] else 1)\n    if args.command=="prepare-licence-review":
+    if args.command=="screen-licence-rights":
+        result=write_licence_screening_report(args.output)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="completed" and result["screened_count"]==result["catalogue_count"] else 1)\n    if args.command=="prepare-licence-review":
         result=write_licence_review_template(args.source_id,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="created" else 1)
