@@ -40,13 +40,14 @@ class PublicSearchTests(unittest.TestCase):
         self.assertNotIn("<span>", rows[0]["snippet"])
 
     def test_partial_provider_failure_does_not_hide_other_results(self):
-        def fake(query, limit):
-            if query == "Sinhala dataset":
-                return [{"title": "Repo", "url": "https://github.com/a/b",
-                         "snippet": "", "provider": "GitHub",
-                         "resource_type": "repository_candidate"}]
+        def github(query, limit):
+            return [{"title": "Repo", "url": "https://github.com/a/b",
+                     "snippet": "", "provider": "GitHub",
+                     "resource_type": "repository_candidate"}]
+        def unavailable(query, limit):
             raise RuntimeError("network_unavailable")
-        providers = (("GitHub", fake), ("Hugging Face", fake), ("Sinhala Wikipedia", fake))
+        providers = (("GitHub", github), ("Hugging Face", unavailable),
+                     ("Sinhala Wikipedia", unavailable))
         with patch("app.public_search.PROVIDERS", providers):
             result = search_public_sinhala_sources(["Sinhala dataset"], 2)
         self.assertEqual(result["candidate_count"], 1)
