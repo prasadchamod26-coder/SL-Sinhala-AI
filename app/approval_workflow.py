@@ -108,6 +108,7 @@ def run_approval_workflow(
 ):
     packet = build_approval_packet(registry_path, "reports/human-approval-packet.json")
     project_gate = validate_stage3_gate(project_approval_path)
+    required_ids = {item["source_id"] for item in packet["sources"]}
     source_dir = Path(source_approval_dir)
     source_results = []
     if source_dir.exists():
@@ -116,12 +117,27 @@ def run_approval_workflow(
         for approval_file in sorted(source_dir.glob("*.json")):
             payload = _read_json(approval_file)
             source_id = payload.get("source_id", "")
-            source_results.append({
-                "file": approval_file.name,
-                **validate_source_approval(payload, source_id),
-            })
+            if source_id not in required_ids:
+                source_results.append({
+                    "file": approval_file.name,
+                    "source_id": source_id,
+                    "status": "blocked",
+                    "reason": "approval_source_not_in_registry",
+                })
+            else:
+                source_results.append({
+                    "file": approval_file.name,
+                    **validate_source_approval(payload, source_id),
+                })
+    approval_counts = {}
+    for item in source_results:
+        if item.get("source_id"):
+            approval_counts[item["source_id"]] = approval_counts.get(item["source_id"], 0) + 1
+    for item in source_results:
+        if item.get("source_id") in approval_counts and approval_counts[item["source_id"]] > 1:
+            item["status"] = "blocked"
+            item["reason"] = "duplicate_source_approval_records"
     passed_ids = {item["source_id"] for item in source_results if item["status"] == "passed"}
-    required_ids = {item["source_id"] for item in packet["sources"]}
     missing_ids = sorted(required_ids - passed_ids)
     result = {
         "schema_version": 1,
