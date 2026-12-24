@@ -26,7 +26,8 @@ from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
 from app.safe_output import write_json_new
-from app.licence_review import validate_licence_review, write_licence_review_template\nfrom app.automated_licence_screening import write_licence_screening_report
+from app.licence_review import validate_licence_review, write_licence_review_template
+from app.automated_licence_screening import write_licence_screening_report
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
