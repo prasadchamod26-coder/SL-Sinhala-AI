@@ -18,7 +18,8 @@ from app.web_research import research_sources
 from app.research_corpus import import_reviewed_research, verify_import_manifest
 from app.source_discovery import discover_sources
 from app.sinhala_learning_agent import build_sinhala_learning_plan
-from app.source_research import read_search_results, prepare_permission_drafts, search_live_sinhala_sources
+from app.source_research import read_search_results, prepare_permission_drafts
+from app.public_search import search_public_sinhala_sources
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
@@ -48,9 +49,9 @@ def main():
     discovery.add_argument("--output",default=None)
     learning_plan=sub.add_parser("plan-sinhala-learning",help="Build a safe autonomous research and Sinhala-learning work queue; no external actions")
     learning_plan.add_argument("--output",default=None)
-    live_search=sub.add_parser("search-sinhala-sources",help="Search the live web using Brave; prints transient unverified leads without saving them")
+    live_search=sub.add_parser("search-sinhala-sources",help="Search free public sources (GitHub, Hugging Face and Sinhala Wikipedia); prints transient leads without saving them")
     live_search.add_argument("--query",action="append",default=None,help="Search query; repeat to add queries")
-    live_search.add_argument("--limit",type=int,default=10,help="Maximum results per query (1-20)")
+    live_search.add_argument("--limit",type=int,default=5,help="Maximum results per provider and query (1-10)")
     outreach=sub.add_parser("draft-source-permission-requests",help="Create permission-request drafts from search results with human-verified public contacts; sends nothing")
     outreach.add_argument("input",help="JSON search-result file with candidates")
     outreach.add_argument("--output",default="reports/source-permission-drafts.json")
@@ -151,7 +152,7 @@ def main():
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return
     if args.command=="search-sinhala-sources":
-        result=search_live_sinhala_sources(queries=args.query,count=args.limit)
+        result=search_public_sinhala_sources(queries=args.query,limit=args.limit)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="completed" else 1)
     if args.command=="draft-source-permission-requests":
