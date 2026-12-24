@@ -40,7 +40,7 @@ class AutonomousLearningControllerTests(unittest.TestCase):
             registry = root / "registry.jsonl"
             registry.write_text(
                 '{"url":"https://github.com/example/old","title":"old",'
-                '"public_metadata":{"archived":true}}\\n',
+                '"public_metadata":{"archived":true}}\n',
                 encoding="utf-8",
             )
             report = root / "report.json"
