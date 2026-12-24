@@ -73,6 +73,21 @@ class PlannerTests(unittest.TestCase):
             self.assertIn("පණිවිඩයක්", agent.handle("   "))
             self.assertEqual(len(memory.recent(100)), before)
 
+    def test_self_learning_question_is_explained_without_claiming_training(self):
+        with tempfile.TemporaryDirectory() as folder:
+            agent = SeedAgent(Memory(Path(folder) / "core.db"))
+            reply = agent.handle("ඔයාට self learning හැකියාව තියේද")
+            self.assertIn("හැකියාව තවම නැහැ", reply)
+            self.assertIn("model training", reply)
+
+    def test_progress_reports_fixed_twelve_stage_roadmap(self):
+        with tempfile.TemporaryDirectory() as folder:
+            agent = SeedAgent(Memory(Path(folder) / "core.db"))
+            reply = agent.handle("මගේ ව්‍යාපෘතියේ ප්‍රගතිය කියන්න.")
+            self.assertIn("15%", reply)
+            self.assertIn("85%", reply)
+            self.assertIn("අදියර 3", reply)
+
     def test_progress_question_with_sentence_is_recognized(self):
         with tempfile.TemporaryDirectory() as folder:
             agent = SeedAgent(Memory(Path(folder) / "core.db"))
