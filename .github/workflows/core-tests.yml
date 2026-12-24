@@ -16,3 +16,16 @@ jobs:
           python-version: "3.12"
       - name: Run core tests
         run: python -m unittest discover -s tests -v
+      - name: Run fail-closed Sinhala privacy and legal triage
+        run: |
+          python main.py review-privacy-legal --registry data/research/source-registry.jsonl --output reports/automated-privacy-legal-review-latest.json
+      - name: Verify privacy and legal review safeguards
+        run: |
+          python -c "import json; p=json.load(open('reports/automated-privacy-legal-review-latest.json', encoding='utf-8')); assert p['status']=='completed'; assert p['source_count'] > 0; assert p['privacy_review_complete_count']==0; assert p['legal_approval_count']==0; assert p['lawful_basis_verified_count']==0; assert p['collection_authorized_count']==0; assert p['training_eligible_count']==0; assert p['all_sources_blocked_pending_human_review'] is True; print(json.dumps({'status':'passed','source_count':p['source_count'],'risk_counts':p['risk_counts'],'all_sources_blocked_pending_human_review':p['all_sources_blocked_pending_human_review']}, ensure_ascii=False))"
+      - name: Upload privacy and legal review packet
+        uses: actions/upload-artifact@v4
+        with:
+          name: sinhala-privacy-legal-review
+          path: reports/automated-privacy-legal-review-latest.json
+          if-no-files-found: error
+          retention-days: 30
