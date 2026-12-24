@@ -1,7 +1,7 @@
-"""Small, transparent character-level bigram language-model baseline.
+"""Small, transparent grapheme-level bigram language-model baseline.
 
-This is a statistical baseline for validating the training/evaluation pipeline.
-It is not a neural network or a capable conversational LLM.
+This statistical baseline validates the training/evaluation pipeline. It is
+not a neural network or a capable conversational LLM.
 """
 import json
 import math
@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from app.tokenizer import SinhalaTokenizer
+
 
 class BigramLanguageModel:
     def __init__(self, vocabulary, counts=None, alpha=0.1):
@@ -50,6 +51,8 @@ class BigramLanguageModel:
     def evaluate(self, texts, tokenizer):
         negative_log_likelihood = 0.0
         token_count = 0
+        unknown_tokens = sum(tokenizer.count_unknown_tokens(text) for text in texts)
+        input_tokens = sum(len(tokenizer.encode(text, add_special_tokens=False)) for text in texts)
         for text in texts:
             ids = tokenizer.encode(text, add_special_tokens=True)
             for previous, following in zip(ids, ids[1:]):
@@ -61,8 +64,14 @@ class BigramLanguageModel:
         if token_count == 0:
             raise ValueError("evaluation split contains no next-token examples")
         average_loss = negative_log_likelihood / token_count
-        return {"tokens": token_count, "negative_log_likelihood": negative_log_likelihood,
-                "average_nll": average_loss, "perplexity": math.exp(min(average_loss, 700))}
+        return {
+            "tokens": token_count,
+            "negative_log_likelihood": negative_log_likelihood,
+            "average_nll": average_loss,
+            "perplexity": math.exp(min(average_loss, 700)),
+            "unknown_tokens": unknown_tokens,
+            "unknown_token_rate": unknown_tokens / max(input_tokens, 1),
+        }
 
     def save(self, path):
         payload = {"format_version": 1, "model_type": "character_bigram",
@@ -79,6 +88,7 @@ class BigramLanguageModel:
         if payload.get("format_version") != 1 or payload.get("model_type") != "character_bigram":
             raise ValueError("unsupported model format")
         return cls(payload["vocabulary"], payload["counts"], payload["alpha"])
+
 
 def read_texts(path):
     texts = []
@@ -97,12 +107,13 @@ def read_texts(path):
         raise ValueError(f"{path}: no text records found")
     return texts
 
-def train_and_evaluate(data_dir, output_dir, alpha=0.1):
+
+def train_and_evaluate(data_dir, output_dir, alpha=0.1, tokenizer_type="unicode_grapheme"):
     data_dir, output_dir = Path(data_dir), Path(output_dir)
     train_texts = read_texts(data_dir / "train.jsonl")
     validation_texts = read_texts(data_dir / "validation.jsonl")
     test_texts = read_texts(data_dir / "test.jsonl")
-    tokenizer = SinhalaTokenizer.train(train_texts)
+    tokenizer = SinhalaTokenizer.train(train_texts, tokenizer_type=tokenizer_type)
     model = BigramLanguageModel.train(train_texts, tokenizer, alpha=alpha)
     metrics = {
         "model_type": "character_bigram",
@@ -110,6 +121,7 @@ def train_and_evaluate(data_dir, output_dir, alpha=0.1):
         "validation_records": len(validation_texts),
         "test_records": len(test_texts),
         "vocabulary_size": len(tokenizer.tokens),
+        "tokenizer_type": tokenizer.tokenizer_type,
         "alpha": alpha,
         "validation": model.evaluate(validation_texts, tokenizer),
         "test": model.evaluate(test_texts, tokenizer),
