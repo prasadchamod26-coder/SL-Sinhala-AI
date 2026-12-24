@@ -1,0 +1,34 @@
+name: Sinhala Privacy and Legal Triage
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/automated_privacy_legal_review.py"
+      - "app/source_discovery.py"
+      - "data/research/**"
+      - "main.py"
+      - ".github/workflows/privacy-legal-review.yml"
+jobs:
+  privacy-legal-triage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate source-specific privacy and legal triage report
+        run: |
+          python main.py review-privacy-legal --registry data/research/source-registry.jsonl --output reports/automated-privacy-legal-review-latest.json
+      - name: Verify fail-closed safeguards
+        run: |
+          python -c "import json; p=json.load(open('reports/automated-privacy-legal-review-latest.json', encoding='utf-8')); assert p['status']=='completed'; assert p['source_count'] > 0; assert p['privacy_review_complete_count']==0; assert p['legal_approval_count']==0; assert p['lawful_basis_verified_count']==0; assert p['collection_authorized_count']==0; assert p['training_eligible_count']==0; assert p['all_sources_blocked_pending_human_review'] is True; print(json.dumps({'status':'passed','source_count':p['source_count'],'risk_counts':p['risk_counts'],'all_sources_blocked_pending_human_review':p['all_sources_blocked_pending_human_review']}, ensure_ascii=False))"
+      - name: Upload review packet
+        uses: actions/upload-artifact@v4
+        with:
+          name: sinhala-privacy-legal-review
+          path: reports/automated-privacy-legal-review-latest.json
+          if-no-files-found: error
+          retention-days: 30
