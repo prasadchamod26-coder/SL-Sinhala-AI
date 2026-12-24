@@ -49,6 +49,24 @@ def _read_registry(path):
     return rows
 
 
+def _atomic_jsonl(path, rows):
+    target = Path(path)
+    if target.is_symlink():
+        raise ValueError("refusing symlink source registry")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".sinhala-decisions-", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+            for row in rows:
+                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, target)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
 def _atomic_json(path, payload):
     target = Path(path)
     if target.is_symlink():
@@ -137,14 +155,35 @@ def run_autonomous_learning_controller(
     )
     records = _read_registry(registry_path)
     decisions = []
+    now = datetime.now(timezone.utc).isoformat()
     for record in records:
         decision = decide_source(record)
+        record["last_autonomous_decision"] = decision["decision"]
+        record["last_autonomous_decision_at"] = now
+        record["last_autonomous_reason"] = decision.get("reason", "")
+        record["next_autonomous_action"] = decision.get("next_action", "")
+        history = record.get("autonomous_decision_history", [])
+        if not isinstance(history, list):
+            history = []
+        history.append({
+            "at": now,
+            "decision": decision["decision"],
+            "reason": decision.get("reason", ""),
+        })
+        record["autonomous_decision_history"] = history[-20:]
+        if decision["decision"] == "abandon":
+            record["research_status"] = "abandoned"
+        elif decision["decision"] == "retry":
+            record["research_status"] = "metadata_review_incomplete"
+        else:
+            record["research_status"] = "awaiting_rights_privacy_evidence"
         decisions.append({
             "source_id": record.get("source_id") or record.get("url"),
             "title": record.get("title", ""),
             "url": record["url"],
             **decision,
         })
+    _atomic_jsonl(registry_path, records)
 
     counts = {}
     for item in decisions:
