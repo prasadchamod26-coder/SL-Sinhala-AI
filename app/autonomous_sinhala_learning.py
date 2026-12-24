@@ -162,7 +162,11 @@ def run_autonomous_learning_cycle(registry_path="data/research/source-registry.j
         else:
             row["last_seen_at"] = now
             row["snippet"] = candidate.get("snippet", row.get("snippet", ""))
-        if not row.get("metadata_reviewed_at"):
+        metadata = row.get("public_metadata")
+        retry_metadata = not row.get("metadata_reviewed_at") or (
+            isinstance(metadata, dict) and bool(metadata.get("metadata_error"))
+        )
+        if retry_metadata:
             try:
                 row["public_metadata"] = _metadata_for(candidate)
                 row["metadata_reviewed_at"] = now
