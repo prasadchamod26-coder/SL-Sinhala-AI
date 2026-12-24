@@ -22,6 +22,7 @@ from app.source_research import read_search_results, prepare_permission_drafts
 from app.public_search import search_public_sinhala_sources
 from app.autonomous_sinhala_learning import run_autonomous_learning_cycle
 from app.autonomous_data_engine import run_autonomous_data_engine
+from app.autonomous_learning_controller import run_autonomous_learning_controller
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
@@ -58,6 +59,10 @@ def main():
     auto_cycle.add_argument("--query",action="append",default=None)
     auto_cycle.add_argument("--registry",default="data/research/source-registry.jsonl")
     auto_cycle.add_argument("--report",default="reports/autonomous-sinhala-learning-latest.json")
+    learning_controller=sub.add_parser("run-autonomous-sinhala-learning",help="Run the autonomous Sinhala discovery, decision, retry and audit controller")
+    learning_controller.add_argument("--limit",type=int,default=5)
+    learning_controller.add_argument("--registry",default="data/research/source-registry.jsonl")
+    learning_controller.add_argument("--report",default="reports/autonomous-learning-controller-latest.json")
     data_engine=sub.add_parser("run-autonomous-sinhala-data-engine",help="Discover sources and process only explicitly human-approved Sinhala corpus records")
     data_engine.add_argument("--limit",type=int,default=5)
     data_engine.add_argument("--registry",default="data/research/source-registry.jsonl")
@@ -176,6 +181,10 @@ def main():
         return
     if args.command=="run-sinhala-learning-agent":
         result=run_autonomous_learning_cycle(args.registry,args.report,args.limit,args.query)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="completed" else 1)
+    if args.command=="run-autonomous-sinhala-learning":
+        result=run_autonomous_learning_controller(registry_path=args.registry,report_path=args.report,limit=args.limit)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="completed" else 1)
     if args.command=="run-autonomous-sinhala-data-engine":
