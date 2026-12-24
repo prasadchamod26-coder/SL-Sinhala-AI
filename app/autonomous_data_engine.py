@@ -10,6 +10,7 @@ from pathlib import Path
 from app.autonomous_sinhala_learning import run_autonomous_learning_cycle
 from app.dataset import prepare_corpus, verify_prepared_dataset
 from app.research_corpus import import_reviewed_research, verify_import_manifest
+from app.automated_privacy_legal_review import build_privacy_legal_report
 
 
 def _valid_timestamp(value):
@@ -72,8 +73,18 @@ def run_autonomous_data_engine(
         report_path=discovery_report_path,
         limit=limit,
     )
+    privacy_review = build_privacy_legal_report(registry_path=registry_path)
     gate = validate_stage3_gate(approval_path)
     result = {
+        "automated_privacy_legal_review": {
+            "status": privacy_review.get("status"),
+            "source_count": privacy_review.get("source_count"),
+            "risk_counts": privacy_review.get("risk_counts"),
+            "privacy_review_complete_count": privacy_review.get("privacy_review_complete_count"),
+            "legal_approval_count": privacy_review.get("legal_approval_count"),
+            "collection_authorized_count": privacy_review.get("collection_authorized_count"),
+            "all_sources_blocked_pending_human_review": privacy_review.get("all_sources_blocked_pending_human_review"),
+        },
         "status": "blocked_at_stage_3",
         "engine": "fail_closed_autonomous_sinhala_data_engine_v1",
         "discovery": {
