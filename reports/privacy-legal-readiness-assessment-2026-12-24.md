@@ -48,7 +48,7 @@ Official references:
 
 ## 4. Source-by-source privacy risk register
 
-All 28 current catalogue entries are **HOLD** pending the checks below. Risk labels are preliminary based on the public descriptions/catalogue metadata, not on inspection of raw corpus contents.
+All 29 current catalogue entries are **HOLD** pending the checks below. Risk labels are preliminary based on the public descriptions/catalogue metadata, not on inspection of raw corpus contents.
 
 | Source ID | Preliminary privacy risk | Required privacy checks / disposition |
 |---|---|---|
@@ -81,6 +81,8 @@ All 28 current catalogue entries are **HOLD** pending the checks below. Risk lab
 | `sri-lanka-extraordinary-gazettes-archive` | Medium–High — official legal notices | Screen for names, addresses, appointments, licence holders, land/property and enforcement details; confirm lawful reuse and whether any notices require redaction or restricted handling. |
 | `sinhala-pali-historical-ocr-dataset` | Medium — historical books and OCR images | Verify underlying book/page rights and inspect scans/OCR for modern marginalia, library borrower marks, handwritten notes or personal details. Model card alone is not a training-data grant. |
 | `ldc-lorelei-sinhala-2025` | High — incident-language data | Restricted agreement must be reviewed for personal/sensitive incident data, victim/witness identifiers, access controls, permitted training, retention, derivative use and deletion. No access/use before contract approval. |
+
+A fillable source-by-source approval register is maintained at `reports/privacy-source-approval-register.csv`. It starts with every catalogue source on HOLD and leaves independent-review evidence fields blank; it does not grant approval.
 
 ## 5. High-risk exclusions for the first training release
 
