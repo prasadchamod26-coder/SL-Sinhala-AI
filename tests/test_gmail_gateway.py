@@ -24,7 +24,7 @@ class GmailGatewayTests(unittest.TestCase):
         self.assertEqual(result["candidate_signal"], "ambiguous_or_incomplete")
 
     def test_send_approval_binds_exact_message_content(self):
-        payload = {"schema_version": 1, "decision": "approve_send_one_message",
+        payload = {"schema_version": 1, "decision": "approve_send_one_message", "source_id": "source-1",
                    "to": "owner@example.org", "subject": "Permission",
                    "body": "Please confirm permission.", "approved_by": "owner",
                    "approved_at": "2026-12-24T10:00:00+05:30"}
