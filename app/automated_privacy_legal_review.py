@@ -49,7 +49,9 @@ def _load_registry(path):
     if path is None:
         return []
     target = Path(path)
-    if target.is_symlink() or not target.is_file():
+    if target.is_symlink():
+        raise ValueError("refusing symlink source registry")
+    if not target.is_file():
         return []
     rows = []
     for number, line in enumerate(target.read_text(encoding="utf-8").splitlines(), 1):
@@ -70,6 +72,13 @@ def assess_source_privacy(record):
                 "availability_status", "evidence_level"):
         value = record.get(key, "")
         text_parts.append(str(value))
+    # Include nested public metadata and provenance fields without fetching content.
+    for key in ("public_metadata", "provenance", "metadata", "dataset_card_metadata"):
+        value = record.get(key, {})
+        if isinstance(value, dict):
+            text_parts.extend(str(item) for item in value.values())
+        elif isinstance(value, (list, tuple)):
+            text_parts.extend(str(item) for item in value)
     for key in ("restrictions", "tags", "fields", "columns", "data_fields"):
         value = record.get(key, [])
         if isinstance(value, (list, tuple)):
@@ -148,9 +157,12 @@ def build_privacy_legal_report(catalog=None, registry_path=None):
         assessed = assess_source_privacy(record)
         key = assessed["source_id"]
         if key in seen:
+            # A reused ID pointing at a different URL is a catalogue integrity error.
+            prior = next(item for item in results if item["source_id"] == key)
+            if prior["source_url"] != assessed["source_url"]:
+                raise ValueError("duplicate source_id maps to different source URLs")
             # Merge duplicate catalogue/registry evidence conservatively by keeping
             # the richer signal set and all missing evidence.
-            prior = next(item for item in results if item["source_id"] == key)
             prior["risk_signals"] = sorted(set(prior["risk_signals"] + assessed["risk_signals"]))
             prior["missing_evidence"] = sorted(set(prior["missing_evidence"] + assessed["missing_evidence"]))
             if "high" in (prior["privacy_risk"], assessed["privacy_risk"]):
