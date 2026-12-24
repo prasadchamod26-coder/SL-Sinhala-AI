@@ -19,7 +19,8 @@ from urllib.request import Request, urlopen
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 TIMEOUT = 20
-PROCESSED_LABEL = "SL_Sinhala_AI_Reviewed"
+PROCESSED_LABEL = "SL_Sinhala_AI_Processed"
+REVIEW_LABEL = "SL_Sinhala_AI_Review"
 POSITIVE = (
     r"\bwe (?:hereby )?(?:grant|give) permission\b",
     r"\bpermission is granted\b",
@@ -225,6 +226,14 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
             "messageListVisibility": "show",
         })
         label_id = created["id"]
+    review_label_id = labels.get(REVIEW_LABEL)
+    if not review_label_id:
+        created = _api(token, "/labels", "POST", {
+            "name": REVIEW_LABEL,
+            "labelListVisibility": "labelShow",
+            "messageListVisibility": "show",
+        })
+        review_label_id = created["id"]
     thread_map = {}
     map_file = Path(map_path)
     if map_file.exists():
@@ -244,9 +253,10 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
         thread = message.get("threadId", "")
         mapping = thread_map.get(thread)
         body = _decode_body(message.get("payload", {}))
-        sender = headers.get("from", "").lower()
+        sender_header = headers.get("from", "")
+        sender = parseaddr(sender_header)[1].lower()
         expected_sender = mapping.get("to", "").lower() if mapping else ""
-        sender_match = bool(mapping and expected_sender and expected_sender in sender)
+        sender_match = bool(mapping and expected_sender and sender == expected_sender)
         classification = classify_permission_reply(body)
         results.append({
             "message_id": message.get("id"),
@@ -263,8 +273,11 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
                       else "unmatched_or_unverified_sender",
             "attachments_present": _has_attachment(message.get("payload", {})),
         })
+        labels_to_add = [label_id]
+        if sender_match:
+            labels_to_add.append(review_label_id)
         _api(token, "/messages/" + item["id"] + "/modify", "POST",
-             {"addLabelIds": [label_id]})
+             {"addLabelIds": labels_to_add})
     result = {
         "status": "completed",
         "messages_checked": len(results),
