@@ -67,6 +67,24 @@ class AutomatedPrivacyLegalReviewTests(unittest.TestCase):
         self.assertEqual(row["privacy_risk"], "high")
         self.assertIn("speech_and_voice", row["risk_signals"])
 
+    def test_nested_metadata_signals_are_included(self):
+        result = assess_source_privacy({
+            "source_id": "nested", "url": "https://example.org/data",
+            "title": "Sinhala dataset",
+            "public_metadata": {"description": "contains speaker identifiers and health data"},
+        })
+        self.assertEqual(result["privacy_risk"], "high")
+        self.assertIn("sensitive_or_high_impact", result["risk_signals"])
+        self.assertIn("speech_and_voice", result["risk_signals"])
+
+    def test_duplicate_source_id_with_different_urls_fails(self):
+        records = [
+            {"source_id": "same", "url": "https://example.org/a", "title": "Sinhala"},
+            {"source_id": "same", "url": "https://example.org/b", "title": "Sinhala"},
+        ]
+        with self.assertRaises(ValueError):
+            build_privacy_legal_report(records)
+
     def test_report_is_written_as_valid_json(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "privacy-report.json"
