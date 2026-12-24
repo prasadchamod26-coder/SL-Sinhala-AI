@@ -1,7 +1,14 @@
+import json
+import os
 import unittest
+from unittest.mock import patch
 
 from app.source_research import (
-    collect_search_results, draft_permission_request, prepare_permission_drafts,\n    brave_search_provider, search_live_sinhala_sources,
+    collect_search_results,
+    draft_permission_request,
+    prepare_permission_drafts,
+    brave_search_provider,
+    search_live_sinhala_sources,
 )
 
 
@@ -21,7 +28,7 @@ class SourceResearchTests(unittest.TestCase):
         self.assertFalse(row["training_eligible"])
         self.assertEqual(row["contact_email"], "")
 
-    def test_deduplicates_urls_and_caps_results(self):
+    def test_deduplicates_urls(self):
         result = collect_search_results(lambda q: [
             {"url": "https://example.org/a"}, {"url": "https://example.org/a"}
         ], ["one", "two"])
@@ -61,6 +68,42 @@ class SourceResearchTests(unittest.TestCase):
         self.assertEqual(result["draft_count"], 0)
         self.assertEqual(result["skipped_count"], 1)
         self.assertEqual(result["messages_sent"], 0)
+
+    def test_brave_provider_requires_api_key(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "BRAVE_SEARCH_API_KEY"):
+                brave_search_provider()
+
+    def test_brave_provider_calls_api_and_maps_results(self):
+        class Response:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return json.dumps({"web": {"results": [
+                    {"title": "Sinhala corpus", "url": "https://example.org/data",
+                     "description": "A Sinhala resource"}
+                ]}}).encode("utf-8")
+        with patch("app.source_research.urlopen", return_value=Response()) as mocked:
+            provider = brave_search_provider(api_key="test-key")
+            rows = provider("Sinhala dataset")
+        self.assertEqual(rows[0]["title"], "Sinhala corpus")
+        request = mocked.call_args.args[0]
+        self.assertEqual(request.get_header("X-subscription-token"), "test-key")
+
+    def test_live_search_is_transient_and_never_approves_data(self):
+        with patch("app.source_research.brave_search_provider", return_value=lambda q: [
+            {"title": "Lead", "url": "https://example.org", "snippet": "text"}
+        ]):
+            result = search_live_sinhala_sources(["Sinhala"], api_key="test")
+        self.assertEqual(result["retention"], "transient_only_no_file_written")
+        self.assertFalse(result["training_eligible"])
+        self.assertFalse(result["candidates"][0]["rights_verified"])
+
+    def test_brave_limit_is_bounded(self):
+        with self.assertRaises(ValueError):
+            brave_search_provider(api_key="test", count=100)
 
 
 if __name__ == "__main__":
