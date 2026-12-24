@@ -211,7 +211,8 @@ def main():
     if args.command=="screen-licence-rights":
         result=write_licence_screening_report(args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
-        raise SystemExit(0 if result["status"]=="completed" and result["screened_count"]==result["catalogue_count"] else 1)\n    if args.command=="prepare-licence-review":
+        raise SystemExit(0 if result["status"]=="completed" and result["screened_count"]==result["catalogue_count"] else 1)
+    if args.command=="prepare-licence-review":
         result=write_licence_review_template(args.source_id,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["status"]=="created" else 1)
