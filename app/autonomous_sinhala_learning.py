@@ -48,9 +48,9 @@ def _atomic_write_jsonl(path, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=".sinhala-research-", dir=str(path.parent))
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
             for row in rows:
-                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
             stream.flush()
             os.fsync(stream.fileno())
         if path.exists():
@@ -199,9 +199,9 @@ def run_autonomous_learning_cycle(registry_path="data/research/source-registry.j
             raise ValueError("registry must be a regular non-symlink file")
         fd, temporary = tempfile.mkstemp(prefix=".sinhala-research-", dir=str(path.parent))
         try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
                 for row in rows:
-                    stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+                    stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, path)
@@ -241,8 +241,8 @@ def run_autonomous_learning_cycle(registry_path="data/research/source-registry.j
     report_file.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix=".sinhala-report-", dir=str(report_file.parent))
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
-            stream.write(json.dumps(report, ensure_ascii=False, indent=2) + "\\n")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, report_file)
