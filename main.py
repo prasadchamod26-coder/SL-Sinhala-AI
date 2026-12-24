@@ -28,6 +28,7 @@ from app.wikimedia_review import validate_wikimedia_review_file
 from app.safe_output import write_json_new
 from app.licence_review import validate_licence_review, write_licence_review_template
 from app.automated_licence_screening import write_licence_screening_report
+from app.automated_privacy_legal_review import write_privacy_legal_report
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -79,6 +80,9 @@ def main():
     wiki_validate.add_argument("--output",default="reports/wikimedia-review-validation.json")
     auto_rights=sub.add_parser("screen-licence-rights",help="Automatically screen every curated Sinhala source for licence and rights blockers; never approves use")
     auto_rights.add_argument("--output",default="reports/automated-licence-screening-latest.json")
+    privacy_legal=sub.add_parser("review-privacy-legal",help="Automatically triage privacy/legal risks and missing evidence; never grants approval")
+    privacy_legal.add_argument("--registry",default="data/research/source-registry.jsonl")
+    privacy_legal.add_argument("--output",default="reports/automated-privacy-legal-review-latest.json")
     rights=sub.add_parser("prepare-licence-review",help="Create a blank source-specific rights review worksheet; does not approve use")
     rights.add_argument("source_id")
     rights.add_argument("--output",required=True)
@@ -208,6 +212,10 @@ def main():
         result=validate_wikimedia_review_file(args.input,args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["review_complete"] else 1)
+    if args.command=="review-privacy-legal":
+        result=write_privacy_legal_report(args.output,registry_path=args.registry)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="completed" and result["all_sources_blocked_pending_human_review"] else 1)
     if args.command=="screen-licence-rights":
         result=write_licence_screening_report(args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
