@@ -102,9 +102,15 @@ def validate_wikimedia_review(payload):
     if source is None or payload.get("source_id") != WIKIMEDIA_SOURCE_ID:
         errors.append("source_id must identify the curated Sinhala Wikipedia dump")
     if source is not None:
-        for field in ("title", "source_url", "evidence_url", "license"):
-            if payload.get(field) != source.get(field):
-                errors.append(f"{field} must match the curated source catalog")
+        catalog_fields = {
+            "title": "title",
+            "source_url": "url",
+            "evidence_url": "evidence_url",
+            "license": "license",
+        }
+        for review_field, catalog_field in catalog_fields.items():
+            if payload.get(review_field) != source.get(catalog_field):
+                errors.append(f"{review_field} must match the curated source catalog")
     if not isinstance(payload.get("human_reviewer"), str) or not payload["human_reviewer"].strip():
         errors.append("human_reviewer must identify the reviewer")
     if not isinstance(payload.get("reviewer_role"), str) or not payload["reviewer_role"].strip():
