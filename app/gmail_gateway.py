@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from email.message import EmailMessage
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 API = "https://gmail.googleapis.com/gmail/v1/users/me"
@@ -87,7 +87,7 @@ def _headers(message):
             for item in message.get("payload", {}).get("headers", [])}
 
 
-def _decode_body(payload):
+def _has_attachment(payload):\n    if not isinstance(payload, dict):\n        return False\n    if payload.get("filename"):\n        return True\n    return any(_has_attachment(part) for part in payload.get("parts", []))\n\n\ndef _decode_body(payload):
     chunks = []
     def walk(part):
         data = part.get("body", {}).get("data")
@@ -124,7 +124,7 @@ def validate_send_approval(payload):
     """Validate exact message binding; caller must still obtain live typed confirmation."""
     if not isinstance(payload, dict) or payload.get("schema_version") != 1:
         return False
-    required = ("to", "subject", "body", "approved_by", "approved_at", "message_sha256")
+    required = ("source_id", "to", "subject", "body", "approved_by", "approved_at", "message_sha256")
     if any(not isinstance(payload.get(key), str) or not payload[key].strip() for key in required):
         return False
     if payload.get("decision") != "approve_send_one_message":
@@ -211,7 +211,7 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
                 item = json.loads(line)
                 if item.get("thread_id") and item.get("source_id"):
                     thread_map[item["thread_id"]] = item
-    listing = _api(token, "/messages?q=" + "in:anywhere newer_than:180d -label:" + PROCESSED_LABEL + " {permission SL-Sinhala-AI}")
+    query = "in:anywhere newer_than:180d -label:" + PROCESSED_LABEL + " {permission SL-Sinhala-AI}"\n    listing = _api(token, "/messages?q=" + quote(query, safe=""))
     results = []
     for item in listing.get("messages", [])[:100]:
         message = _api(token, "/messages/" + item["id"] + "?format=full")
@@ -231,7 +231,7 @@ def poll_approval_inbox(map_path="data/approvals/outbound-message-map.jsonl",
             "body_sha256": hashlib.sha256(body.encode("utf-8")).hexdigest(),
             **classification,
             "status": "pending_human_evidence_review" if sender_match else "unmatched_or_unverified_sender",
-            "attachments_present": bool(message.get("payload", {}).get("parts")),
+            "attachments_present": _has_attachment(message.get("payload", {})),
         })
         _api(token, "/messages/" + item["id"] + "/modify", "POST", {"addLabelIds": [label_id]})
     result = {"status": "completed", "messages_checked": len(results),
