@@ -191,3 +191,81 @@ def write_feature_draft(
         "candidate_applied": False,
         "human_approval_required": True,
     }
+
+
+def review_feature_draft(
+    project_root: str | Path = ".",
+    report_path: str = "reports/feature-draft-latest.json",
+) -> dict[str, Any]:
+    """Revalidate a saved report against the fixed template allowlist and digest."""
+    root = Path(project_root).resolve()
+    if not root.is_dir():
+        raise ValueError("Project root must be an existing directory.")
+    if not isinstance(report_path, str) or not report_path.strip():
+        raise ValueError("A non-empty report path is required.")
+
+    requested = root / report_path
+    if requested.is_symlink():
+        raise ValueError("Draft report must not be a symlink.")
+    report_file = requested.resolve()
+    try:
+        report_file.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("Draft report must remain inside the project root.") from exc
+    if not report_file.is_file():
+        raise ValueError("Draft report was not found.")
+
+    try:
+        report = json.loads(report_file.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Draft report is unreadable or invalid JSON.") from exc
+
+    if not isinstance(report, dict) or report.get("status") != "completed":
+        raise ValueError("Draft report has an invalid top-level status.")
+    drafts = report.get("drafts")
+    if report.get("draft_count") != 1 or not isinstance(drafts, list) or len(drafts) != 1:
+        raise ValueError("Draft report must contain exactly one draft.")
+
+    draft = drafts[0]
+    if not isinstance(draft, dict):
+        raise ValueError("Draft entry must be an object.")
+    name = draft.get("feature_name")
+    if not isinstance(name, str) or name not in FEATURE_TEMPLATES:
+        raise ValueError("Draft feature is not in the approved template allowlist.")
+    source = draft.get("candidate_source")
+    if not isinstance(source, str):
+        raise ValueError("Draft candidate source is missing.")
+    digest = hashlib.sha256(source.encode("utf-8")).hexdigest()
+    if digest != draft.get("candidate_sha256"):
+        raise ValueError("Draft source digest does not match the saved report.")
+    if source != FEATURE_TEMPLATES[name]:
+        raise ValueError("Draft source differs from the current approved template.")
+
+    ast_review = validate_feature_source(source, name)
+    if not ast_review["passed"]:
+        raise ValueError("Draft failed AST safety review: " + "; ".join(ast_review["findings"]))
+
+    safety = report.get("safety")
+    if not isinstance(safety, dict):
+        raise ValueError("Draft safety metadata is missing.")
+    required_false = ("project_source_modified", "candidate_executed", "candidate_applied")
+    if any(safety.get(key) is not False for key in required_false):
+        raise ValueError("Draft safety metadata does not confirm a non-executed, unapplied draft.")
+    if safety.get("human_approval_required") is not True:
+        raise ValueError("Human approval must remain required.")
+    if any(draft.get(key) is not False for key in ("source_file_created", "candidate_executed", "candidate_applied")):
+        raise ValueError("Draft entry reports an unsafe side effect.")
+    if draft.get("human_approval_required") is not True:
+        raise ValueError("Draft entry does not require human approval.")
+
+    return {
+        "status": "verified",
+        "report_path": report_file.relative_to(root).as_posix(),
+        "feature_name": name,
+        "digest_check": "passed",
+        "allowlist_check": "passed",
+        "ast_safety_check": "passed",
+        "candidate_executed": False,
+        "candidate_applied": False,
+        "human_approval_required": True,
+    }
