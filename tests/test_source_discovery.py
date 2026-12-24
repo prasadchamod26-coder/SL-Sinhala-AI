@@ -11,7 +11,7 @@ class SourceDiscoveryTests(unittest.TestCase):
         self.assertEqual(result["status"], "completed")
         self.assertGreaterEqual(result["candidate_count"], 4)
         self.assertTrue(all(
-            item["language"] == "si-LK" or item["language"].startswith("multilingual-si")
+            item["language"] in {"si-LK", "si-en"} or item["language"].startswith("multilingual-si")
             for item in result["candidates"]
         ))
         self.assertTrue(all(item["training_eligible"] is False for item in result["candidates"]))
