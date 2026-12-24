@@ -179,7 +179,6 @@ def brave_search_provider(api_key=None, count=10, timeout=15):
         })
         request = Request(url, headers={
             "Accept": "application/json",
-            "Accept-Encoding": "gzip",
             "X-Subscription-Token": key.strip(),
             "User-Agent": "SL-Sinhala-AI/0.1",
         })
