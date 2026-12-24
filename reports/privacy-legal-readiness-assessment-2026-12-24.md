@@ -131,7 +131,7 @@ Before changing any source record to privacy-approved, require a completed sourc
 
 **Stage 3 — Privacy & Legal Approval: NOT COMPLETE.**
 
-- Preliminary privacy risk register: completed for 28 catalogue entries.
+- Preliminary privacy risk register: completed for 29 catalogue entries.
 - Project-wide controls and exclusion rules: documented.
 - Current Sri Lankan PDPA commencement status: checked against the DPA's published update as at the assessment date.
 - Raw-corpus privacy inspection: not performed.
