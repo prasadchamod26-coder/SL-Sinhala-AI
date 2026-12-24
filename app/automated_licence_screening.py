@@ -131,9 +131,9 @@ def write_licence_screening_report(path, catalog=None):
     report = build_licence_screening_report(catalog)
     fd, temporary = tempfile.mkstemp(prefix=".licence-screen-", dir=str(target.parent))
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
             json.dump(report, stream, ensure_ascii=False, indent=2, sort_keys=True)
-            stream.write("\\n")
+            stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary, target)
