@@ -17,7 +17,7 @@ from app.approval_workflow import run_approval_workflow
 MAX_PAGE_BYTES = 512_000
 TIMEOUT_SECONDS = 10
 CONTACT_PATHS = ("/contact", "/contact-us", "/about", "/about-us", "/")
-EMAIL_RE = re.compile(r"(?i)(?<![\\w.+-])[\\w.+-]+@[a-z0-9.-]+\\.[a-z]{2,}(?![\\w.-])")
+EMAIL_RE = re.compile(r"(?i)(?<![\w.+-])[\w.+-]+@[a-z0-9.-]+\.[a-z]{2,}(?![\w.-])")
 
 
 class _PageParser(HTMLParser):
@@ -137,7 +137,7 @@ def build_stage3_agent_packet(registry_path, output_dir="reports/stage3-agent"):
         dossier_path = target / (re.sub(r"[^a-zA-Z0-9_-]", "_", str(dossier["source_id"]))[:100] + ".json")
         if dossier_path.is_symlink():
             raise ValueError("refusing symlink dossier")
-        dossier_path.write_text(json.dumps(dossier, ensure_ascii=False, indent=2) + "\\n",
+        dossier_path.write_text(json.dumps(dossier, ensure_ascii=False, indent=2) + "\n",
                                 encoding="utf-8")
         drafts = []
         # No recipient is selected until a person verifies the rightsholder contact.
@@ -146,7 +146,7 @@ def build_stage3_agent_packet(registry_path, output_dir="reports/stage3-agent"):
                 "to": email,
                 "subject": "Permission inquiry: %s for SL-Sinhala-AI" % (row.get("title") or "Sinhala resource"),
                 "body": (
-                    "Hello,\\n\\nI am developing SL-Sinhala-AI, an independent Sinhala-language AI project. "
+                    "Hello,\n\nI am developing SL-Sinhala-AI, an independent Sinhala-language AI project. "
                     "Please confirm whether you own or control the rights to this exact resource and whether "
                     "commercial AI training is permitted. Please specify licence, scope, attribution, retention, "
                     "privacy, consent, deletion and redistribution conditions.\\n\\n"
