@@ -14,7 +14,7 @@ import unicodedata
 from app.language_model import read_texts
 
 SPECIAL_WORDS = ["<pad>", "<unk>"]
-SINHALA_OR_LATIN_WORD = re.compile(r"[\u0D80-\u0DFF]+|[A-Za-z0-9]+")
+SINHALA_OR_LATIN_WORD = re.compile(r"[\u0D80-\u0DFF\u200C\u200D]+|[A-Za-z0-9]+")
 
 
 def tokenize_words(text):
@@ -87,6 +87,8 @@ def train_word_embeddings(data_dir, output_dir, embedding_dim=64, window_size=2,
     train_pairs, _ = build_context_pairs(train_texts, word_to_id, window_size)
     validation_pairs, validation_coverage = build_context_pairs(validation_texts, word_to_id, window_size)
     test_pairs, test_coverage = build_context_pairs(test_texts, word_to_id, window_size)
+    if len(vocabulary) < 4:
+        raise ValueError("training corpus must contain at least two distinct words")
     if not train_pairs or not validation_pairs or not test_pairs:
         raise ValueError("train, validation and test splits must each contain known word-context pairs")
 
@@ -122,6 +124,10 @@ def train_word_embeddings(data_dir, output_dir, embedding_dim=64, window_size=2,
                 contexts = torch.tensor([pair[1] for pair in batch], dtype=torch.long)
                 negative_contexts = torch.randint(2, len(vocabulary), (len(batch), negatives),
                                                   generator=generator)
+                negative_contexts = torch.where(
+                    negative_contexts == contexts.unsqueeze(1),
+                    2 + ((negative_contexts - 2 + 1) % (len(vocabulary) - 2)),
+                    negative_contexts)
                 positive_scores, negative_scores = model(centers, contexts, negative_contexts)
                 positive_total += float(torch.nn.functional.softplus(-positive_scores).sum().item())
                 negative_total += float(torch.nn.functional.softplus(negative_scores).sum().item())
@@ -146,6 +152,10 @@ def train_word_embeddings(data_dir, output_dir, embedding_dim=64, window_size=2,
             contexts = torch.tensor([pair[1] for pair in batch], dtype=torch.long)
             negative_contexts = torch.randint(2, len(vocabulary), (len(batch), negatives),
                                               generator=generator)
+            negative_contexts = torch.where(
+                negative_contexts == contexts.unsqueeze(1),
+                2 + ((negative_contexts - 2 + 1) % (len(vocabulary) - 2)),
+                negative_contexts)
             positive_scores, negative_scores = model(centers, contexts, negative_contexts)
             loss = (torch.nn.functional.softplus(-positive_scores).mean()
                     + torch.nn.functional.softplus(negative_scores).mean())
@@ -209,8 +219,10 @@ def nearest_neighbors(model_dir, word, limit=10):
     similarities = torch.mv(vectors, vectors[vocabulary.index(word)])
     similarities[vocabulary.index(word)] = -torch.inf
     similarities[0] = -torch.inf
+    similarities[1] = -torch.inf
+    neighbor_count = min(limit, max(len(vocabulary) - 3, 0))
     return {
         "word": word, "status": "found",
         "neighbors": [{"word": vocabulary[index], "cosine_similarity": float(similarities[index].item())}
-                      for index in torch.topk(similarities, min(limit, len(vocabulary) - 2)).indices.tolist()],
+                      for index in torch.topk(similarities, neighbor_count).indices.tolist()] if neighbor_count else [],
     }

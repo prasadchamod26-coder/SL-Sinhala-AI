@@ -62,7 +62,22 @@ def main():
     neural.add_argument("--learning-rate",type=float,default=0.003)
     neural.add_argument("--seed",type=int,default=42)
     neural.add_argument("--tokenizer-type",choices=["unicode_grapheme","unicode_codepoint"],default="unicode_grapheme")
-    word_train=sub.add_parser("train-word-embeddings",help="Train Sinhala word-level distributional vectors")\n    word_train.add_argument("--data-dir",default="data/prepared")\n    word_train.add_argument("--output-dir",default="data/word-embeddings")\n    word_train.add_argument("--embedding-dim",type=int,default=64)\n    word_train.add_argument("--window-size",type=int,default=2)\n    word_train.add_argument("--min-frequency",type=int,default=1)\n    word_train.add_argument("--negatives",type=int,default=5)\n    word_train.add_argument("--epochs",type=int,default=5)\n    word_train.add_argument("--batch-size",type=int,default=256)\n    word_train.add_argument("--learning-rate",type=float,default=0.003)\n    word_train.add_argument("--seed",type=int,default=42)\n    word_neighbors=sub.add_parser("word-neighbors",help="Inspect nearest words in a trained distributional embedding")\n    word_neighbors.add_argument("word")\n    word_neighbors.add_argument("--model-dir",default="data/word-embeddings")\n    word_neighbors.add_argument("--limit",type=int,default=10)\n    generate=sub.add_parser("generate-neural")
+    word_train=sub.add_parser("train-word-embeddings",help="Train Sinhala word-level distributional vectors")
+    word_train.add_argument("--data-dir",default="data/prepared")
+    word_train.add_argument("--output-dir",default="data/word-embeddings")
+    word_train.add_argument("--embedding-dim",type=int,default=64)
+    word_train.add_argument("--window-size",type=int,default=2)
+    word_train.add_argument("--min-frequency",type=int,default=1)
+    word_train.add_argument("--negatives",type=int,default=5)
+    word_train.add_argument("--epochs",type=int,default=5)
+    word_train.add_argument("--batch-size",type=int,default=256)
+    word_train.add_argument("--learning-rate",type=float,default=0.003)
+    word_train.add_argument("--seed",type=int,default=42)
+    word_neighbors=sub.add_parser("word-neighbors",help="Inspect nearest words in a trained distributional embedding")
+    word_neighbors.add_argument("word")
+    word_neighbors.add_argument("--model-dir",default="data/word-embeddings")
+    word_neighbors.add_argument("--limit",type=int,default=10)
+    generate=sub.add_parser("generate-neural")
     generate.add_argument("--model-dir",default="data/neural-model")
     generate.add_argument("--prompt",required=True)
     generate.add_argument("--max-new-tokens",type=int,default=80)
@@ -149,6 +164,15 @@ def main():
         from app.neural_model import train_neural_model
         metrics=train_neural_model(args.data_dir,args.output_dir,args.epochs,args.batch_size,args.sequence_length,args.embedding_dim,args.hidden_size,args.learning_rate,args.seed,args.tokenizer_type)
         print(json.dumps(metrics,ensure_ascii=False,indent=2))
+        return
+    if args.command=="train-word-embeddings":
+        from app.word_embeddings import train_word_embeddings
+        metrics=train_word_embeddings(args.data_dir,args.output_dir,args.embedding_dim,args.window_size,args.min_frequency,args.negatives,args.epochs,args.batch_size,args.learning_rate,args.seed)
+        print(json.dumps(metrics,ensure_ascii=False,indent=2))
+        return
+    if args.command=="word-neighbors":
+        from app.word_embeddings import nearest_neighbors
+        print(json.dumps(nearest_neighbors(args.model_dir,args.word,args.limit),ensure_ascii=False,indent=2))
         return
     if args.command=="generate-neural":
         from app.neural_model import generate_text

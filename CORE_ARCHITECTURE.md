@@ -49,7 +49,9 @@ The candidate patch bundle tool packages complete candidate source and never app
     python main.py import-reviewed-research data/web-research/research_records.jsonl data/reviewed-corpus.jsonl
     python main.py build-tokenizer data/prepared/train.jsonl --tokenizer-type unicode_grapheme
     python main.py train-model --tokenizer-type unicode_grapheme
-    python main.py train-neural --tokenizer-type unicode_grapheme\n    python main.py train-word-embeddings --data-dir data/prepared\n    python main.py word-neighbors සිංහල --model-dir data/word-embeddings
+    python main.py train-neural --tokenizer-type unicode_grapheme
+    python main.py train-word-embeddings --data-dir data/prepared
+    python main.py word-neighbors සිංහල --model-dir data/word-embeddings\n    python main.py train-word-embeddings --data-dir data/prepared\n    python main.py word-neighbors සිංහල --model-dir data/word-embeddings
     python -m unittest discover -s tests -v
 
 Candidate input format:
