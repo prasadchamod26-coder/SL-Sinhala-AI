@@ -14,6 +14,16 @@ class SourceVerificationTests(unittest.TestCase):
         self.assertFalse(result["training_eligible"])
         self.assertFalse(result["legal_determination_made"])
 
+
+    def test_unavailable_source_is_not_presented_as_ingestable(self):
+        candidate = next(item for item in SOURCE_CATALOG
+                         if item["source_id"] == "lirneasia-facebook-decade-corpora")
+        result = verify_source_candidate(candidate)
+        self.assertFalse(result["checks_passed"])
+        self.assertEqual(result["status"], "unavailable_not_eligible_for_review")
+        self.assertTrue(any("not currently available" in item for item in result["findings"]))
+        self.assertFalse(result["training_eligible"])
+
     def test_mixed_and_restricted_licences_are_not_cleared(self):
         for candidate in (item for item in SOURCE_CATALOG if item["license"] in {"mixed", "restricted_agreement"}):
             result = verify_source_candidate(candidate)

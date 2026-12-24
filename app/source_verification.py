@@ -63,6 +63,10 @@ def verify_source_candidate(source):
     if not _https_url(source.get("evidence_url")):
         findings.append("evidence URL must be a credential-free HTTPS URL on port 443")
 
+    availability = source.get("availability_status")
+    if availability == "corpus_files_removed_from_public_access":
+        findings.append("source corpus files are not currently available for ingestion")
+
     license_id = source.get("license")
     if license_id not in SUPPORTED_LICENSES:
         findings.append("licence is mixed, restricted, or not in the verifier's supported canonical set")
@@ -77,7 +81,9 @@ def verify_source_candidate(source):
 
     return {
         "source_id": source_id,
-        "status": "candidate_requires_human_approval" if not findings else "needs_metadata_repair",
+        "availability_status": availability,
+        "status": ("unavailable_not_eligible_for_review" if availability == "corpus_files_removed_from_public_access"
+                  else "candidate_requires_human_approval" if not findings else "needs_metadata_repair"),
         "checks_passed": not findings,
         "findings": findings,
         "licence_label": SUPPORTED_LICENSES.get(license_id),

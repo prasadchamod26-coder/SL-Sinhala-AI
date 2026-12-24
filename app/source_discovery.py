@@ -9,6 +9,8 @@ from pathlib import Path
 SOURCE_CATALOG = [
     {
         "source_id": "lirneasia-facebook-decade-corpora",
+        "availability_status": "corpus_files_removed_from_public_access",
+        "evidence_checked_at": "2026-12-24",
         "title": "Sinhala Language Corpora and Stopwords from a Decade of Sri Lankan Facebook",
         "url": "https://github.com/LIRNEasia/FacebookDecadeCorpora",
         "evidence_url": "https://lirneasia.net/2020/07/sinhala-language-corpora-and-stopwords-from-a-decade-of-sri-lankan-facebook/",
@@ -18,11 +20,15 @@ SOURCE_CATALOG = [
         "commercial_use": "allowed_with_attribution",
         "restrictions": ["Attribution required", "Review underlying platform terms and privacy implications"],
         "evidence_level": "publisher_license_statement",
-        "priority": "high",
-        "notes": "Colloquial Sinhala corpus derived from public Facebook pages; inspect provenance and privacy before use.",
+        "priority": "low",
+        "notes": "The repository README states both Corpus-Alpha and Corpus-Sinhala-Redux were deprecated and removed from public access. The repository remains public, but it currently exposes only stopwords.txt; do not plan ingestion of the corpus files unless the dataset owners restore access and confirm current terms. The repository describes the work as CC BY 4.0, but that does not make removed corpus files available.",
     },
     {
         "source_id": "openslr-slr52-sinhala",
+        "availability_status": "catalog_and_transcript_tsv_available",
+        "evidence_checked_at": "2026-12-24",
+        "utterance_count_approx": 185000,
+        "license_version": "CC BY-SA 4.0",
         "title": "OpenSLR SLR52 Large Sinhala ASR Training Dataset",
         "url": "https://openslr.org/52/",
         "evidence_url": "https://openslr.org/52/",
@@ -33,10 +39,18 @@ SOURCE_CATALOG = [
         "restrictions": ["Attribution required", "Share-alike obligations require legal review", "Audio and speaker metadata require privacy review"],
         "evidence_level": "dataset_catalog_license_statement",
         "priority": "medium",
-        "notes": "Large Sinhala speech corpus; useful for future speech capabilities, not a plain-text corpus without transcript extraction and review.",
+        "notes": "OpenSLR lists approximately 185K Sinhala utterances and provides a transcript TSV plus audio archives. The TSV can support a text-only candidate workflow, but speaker identifiers/metadata, transcription quality, provenance and CC BY-SA 4.0 obligations still require human review. No files have been downloaded.",
     },
     {
         "source_id": "mozilla-common-voice-spontaneous-sinhala-6",
+        "availability_status": "available_but_not_text_training_ready",
+        "evidence_checked_at": "2026-12-24",
+        "clip_count": 59,
+        "validated_transcriptions": 0,
+        "pending_transcriptions": 1,
+        "untranscribed_clips": 58,
+        "speaker_count": 1,
+        "validated_audio_hours": 0.0,
         "title": "Common Voice Spontaneous Speech 6.0 - Sinhala",
         "url": "https://mozilladatacollective.com/datasets/cmxnwf9ys00dj07o09w3nyjcg",
         "evidence_url": "https://mozilladatacollective.com/datasets/cmxnwf9ys00dj07o09w3nyjcg",
@@ -47,10 +61,13 @@ SOURCE_CATALOG = [
         "restrictions": ["Do not attempt to identify speakers", "Do not clone or imitate voices", "Do not re-host or re-share the dataset", "Review demographic fields and privacy before processing"],
         "evidence_level": "dataset_steward_license_statement",
         "priority": "medium",
-        "notes": "Speech data with Sinhala transcriptions; restrictions make it unsuitable for unrestricted text-corpus redistribution.",
+        "notes": "The 2026-12-14 release page reports 59 clips (0.4 hours) from one speaker, zero validated transcriptions, one pending transcription and 58 untranscribed clips. It is not currently a useful Sinhala text-training corpus. CC0 does not remove the explicit no-speaker-identification, no-voice-cloning and no-rehosting restrictions. Reassess only for a future, tightly scoped ASR task.",
     },
     {
         "source_id": "wikimedia-sinhala-wikipedia-current-dump",
+        "availability_status": "legacy_dump_endpoint_migration_required",
+        "evidence_checked_at": "2026-12-24",
+        "replacement_export_status": "rollout_delayed_safety_buffer",
         "title": "Sinhala Wikipedia current-content dump",
         "url": "https://dumps.wikimedia.org/other/mediawiki_content_current/siwiki/",
         "evidence_url": "https://meta.wikimedia.org/wiki/Data_dumps",
@@ -67,7 +84,7 @@ SOURCE_CATALOG = [
         ],
         "evidence_level": "wikimedia_policy_and_dump_documentation",
         "priority": "medium",
-        "notes": "Official monthly per-wiki content export. Useful Sinhala encyclopedic text, but not a conversational corpus; no download or training approval is implied. Obtain current dump checksum and page-level provenance before ingestion.",
+        "notes": "Wikimedia says dumps are free to download and reuse and produced monthly, but its current Data dumps notice says legacy content dumps were deprecated in January 2026 and are scheduled to sunset by January 2027; replacement MediaWiki Content File Exports are delayed. Confirm the current siwiki endpoint and format before any download. This is not a conversational corpus; preserve revision-level provenance and check page notices, imported content, privacy and attribution/share-alike obligations.",
     },
     {
         "source_id": "sinhala-1.5b-mixed-corpus",
@@ -113,6 +130,9 @@ def discover_sources(*, commercial_only=False, modality=None, output_path=None):
         record["approval_required"] = True
         if modality and modality not in {"any", record["modality"]}:
             continue
+        if record.get("availability_status") == "corpus_files_removed_from_public_access":
+            excluded.append({"source_id": record["source_id"], "reason": "corpus files removed from public access"})
+            continue
         if commercial_only and record["commercial_use"] not in {
             "allowed_with_attribution",
             "allowed_with_share_alike_and_attribution",
@@ -123,7 +143,7 @@ def discover_sources(*, commercial_only=False, modality=None, output_path=None):
         candidates.append(record)
     result = {
         "status": "completed",
-        "catalog_version": 1,
+        "catalog_version": 2,
         "candidate_count": len(candidates),
         "candidates": candidates,
         "excluded": excluded,
