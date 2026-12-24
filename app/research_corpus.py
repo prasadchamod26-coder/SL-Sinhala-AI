@@ -10,10 +10,14 @@ def import_reviewed_research(input_path, output_path):
 
     Every record must be individually marked as content-reviewed and approved.
     This function never fetches the web or infers a licence, quality score, or consent.
+    Existing destination files are never overwritten.
     """
     input_path, output_path = Path(input_path), Path(output_path)
     if not input_path.is_file():
         return {"status": "blocked", "reason": "research records file does not exist", "imported": 0}
+    if input_path.resolve() == output_path.resolve():
+        return {"status": "blocked", "reason": "input and output paths must be different", "imported": 0,
+                "output_written": False}
     rows, errors, seen = [], [], set()
     for line_number, line in enumerate(input_path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
@@ -57,9 +61,19 @@ def import_reviewed_research(input_path, output_path):
         return {"status": "blocked", "reason": "no reviewed research records found",
                 "imported": 0, "output_written": False}
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", encoding="utf-8", newline="\n") as stream:
-        for row in rows:
-            stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+    created = False
+    try:
+        with output_path.open("x", encoding="utf-8", newline="\\n") as stream:
+            created = True
+            for row in rows:
+                stream.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\\n")
+    except FileExistsError:
+        return {"status": "blocked", "reason": "output file already exists; refusing to overwrite",
+                "imported": 0, "output_written": False}
+    except Exception:
+        if created:
+            output_path.unlink(missing_ok=True)
+        raise
     return {"status": "passed", "imported": len(rows), "output_path": str(output_path),
             "output_written": True,
             "notice": "Imported records still require corpus validation and train/validation/test preparation."}
