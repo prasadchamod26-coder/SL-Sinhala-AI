@@ -16,7 +16,7 @@ class Stage3AgentTests(unittest.TestCase):
                 "source_id": "source-1",
                 "url": "https://example.org/sinhala",
                 "title": "Sinhala dataset",
-            }) + "\\n", encoding="utf-8")
+            }) + "\n", encoding="utf-8")
             with patch("app.stage3_agent._fetch_contact_page",
                        return_value=("<html><a href='/contact'>Contact</a> info@example.org</html>", None)):
                 report = build_stage3_agent_packet(registry, root / "out")
