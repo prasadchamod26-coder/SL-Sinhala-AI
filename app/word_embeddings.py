@@ -79,6 +79,10 @@ def train_word_embeddings(data_dir, output_dir, embedding_dim=64, window_size=2,
     random.seed(seed)
     torch.manual_seed(seed)
     data_dir, output_dir = Path(data_dir), Path(output_dir)
+    model_path = output_dir / "word_embeddings.pt"
+    metrics_path = output_dir / "word_embedding_metrics.json"
+    if model_path.exists() or metrics_path.exists():
+        raise FileExistsError("refusing to overwrite an existing word-embedding artifact")
     train_texts = read_texts(data_dir / "train.jsonl")
     validation_texts = read_texts(data_dir / "validation.jsonl")
     test_texts = read_texts(data_dir / "test.jsonl")
@@ -189,7 +193,7 @@ def train_word_embeddings(data_dir, output_dir, embedding_dim=64, window_size=2,
         "learning_rate": learning_rate, "history": history, "test": test_metrics,
         "warning": "Distributional word vectors reflect co-occurrence, not verified semantics or conversational reasoning.",
     }
-    (output_dir / "word_embedding_metrics.json").write_text(
+    metrics_path.write_text(
         json.dumps(metrics, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return metrics
 
