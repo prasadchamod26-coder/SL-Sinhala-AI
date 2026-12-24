@@ -38,6 +38,46 @@ class ApprovalWorkflowTests(unittest.TestCase):
             self.assertEqual(packet["sources"][0]["permission_request_status"], "draft_only_not_sent")
             self.assertFalse(packet["sources"][0]["download_authorized"])
 
+    def test_unregistered_source_approval_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            registry = root / "registry.jsonl"
+            registry.write_text(json.dumps({"source_id": "known", "url": "https://example.org/data"}) + "\n", encoding="utf-8")
+            inbox = root / "inbox"
+            inbox.mkdir()
+            approval = self.valid()
+            approval["source_id"] = "unknown"
+            (inbox / "unknown.json").write_text(json.dumps(approval), encoding="utf-8")
+            result = run_approval_workflow(
+                registry_path=registry,
+                project_approval_path=root / "missing-project.json",
+                source_approval_dir=inbox,
+                report_path=root / "report.json",
+            )
+            self.assertEqual(result["source_approvals"][0]["reason"], "approval_source_not_in_registry")
+            self.assertEqual(result["approved_source_count"], 0)
+
+    def test_duplicate_source_approval_records_are_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            registry = root / "registry.jsonl"
+            registry.write_text(json.dumps({"source_id": "known", "url": "https://example.org/data"}) + "\n", encoding="utf-8")
+            inbox = root / "inbox"
+            inbox.mkdir()
+            approval = self.valid()
+            approval["source_id"] = "known"
+            (inbox / "one.json").write_text(json.dumps(approval), encoding="utf-8")
+            (inbox / "two.json").write_text(json.dumps(approval), encoding="utf-8")
+            result = run_approval_workflow(
+                registry_path=registry,
+                project_approval_path=root / "missing-project.json",
+                source_approval_dir=inbox,
+                report_path=root / "report.json",
+            )
+            self.assertEqual(result["approved_source_count"], 0)
+            self.assertTrue(all(item["reason"] == "duplicate_source_approval_records"
+                                for item in result["source_approvals"]))
+
     def test_no_approval_means_no_resume(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
