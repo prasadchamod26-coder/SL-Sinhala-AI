@@ -21,6 +21,7 @@ from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
 from app.safe_output import write_json_new
+from app.licence_review import validate_licence_review, write_licence_review_template
 
 def run_chat():
     DATA_DIR.mkdir(parents=True,exist_ok=True); LOG_DIR.mkdir(parents=True,exist_ok=True)
@@ -48,6 +49,12 @@ def main():
     wiki_validate=sub.add_parser("validate-wikimedia-review",help="Check review worksheet completeness without granting rights or training approval")
     wiki_validate.add_argument("input",help="Completed human-review worksheet JSON")
     wiki_validate.add_argument("--output",default="reports/wikimedia-review-validation.json")
+    rights=sub.add_parser("prepare-licence-review",help="Create a blank source-specific rights review worksheet; does not approve use")
+    rights.add_argument("source_id")
+    rights.add_argument("--output",required=True)
+    rights_validate=sub.add_parser("validate-licence-review",help="Check rights review worksheet completeness without granting approval")
+    rights_validate.add_argument("input")
+    rights_validate.add_argument("--output",default=None)
     verify=sub.add_parser("verify-sources",help="Check source metadata without granting legal or training approval")
     verify.add_argument("--input",default=None)
     verify.add_argument("--output",default=None)
@@ -136,6 +143,17 @@ def main():
         raise SystemExit(0 if result["status"]=="created" else 1)
     if args.command=="validate-wikimedia-review":
         result=validate_wikimedia_review_file(args.input,args.output)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["review_complete"] else 1)
+    if args.command=="prepare-licence-review":
+        result=write_licence_review_template(args.source_id,args.output)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="created" else 1)
+    if args.command=="validate-licence-review":
+        payload=json.loads(Path(args.input).read_text(encoding="utf-8"))
+        result=validate_licence_review(payload)
+        if args.output:
+            result["output_write"]=write_json_new(args.output,result)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         raise SystemExit(0 if result["review_complete"] else 1)
     if args.command=="verify-sources":
