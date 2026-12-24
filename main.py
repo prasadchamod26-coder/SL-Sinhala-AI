@@ -20,6 +20,7 @@ from app.source_discovery import discover_sources
 from app.sinhala_learning_agent import build_sinhala_learning_plan
 from app.source_research import read_search_results, prepare_permission_drafts
 from app.public_search import search_public_sinhala_sources
+from app.autonomous_sinhala_learning import run_autonomous_learning_cycle
 from app.source_verification import verify_catalog_file
 from app.wikimedia_review import write_wikimedia_review_template
 from app.wikimedia_review import validate_wikimedia_review_file
@@ -49,6 +50,11 @@ def main():
     discovery.add_argument("--output",default=None)
     learning_plan=sub.add_parser("plan-sinhala-learning",help="Build a safe autonomous research and Sinhala-learning work queue; no external actions")
     learning_plan.add_argument("--output",default=None)
+    auto_cycle=sub.add_parser("run-sinhala-learning-agent",help="Autonomously discover sources, persist provenance, review public metadata and draft permission requests; no messages or downloads")
+    auto_cycle.add_argument("--limit",type=int,default=5)
+    auto_cycle.add_argument("--query",action="append",default=None)
+    auto_cycle.add_argument("--registry",default="data/research/source-registry.jsonl")
+    auto_cycle.add_argument("--report",default="reports/autonomous-sinhala-learning-latest.json")
     live_search=sub.add_parser("search-sinhala-sources",help="Search free public sources (GitHub, Hugging Face and Sinhala Wikipedia); prints transient leads without saving them")
     live_search.add_argument("--query",action="append",default=None,help="Search query; repeat to add queries")
     live_search.add_argument("--limit",type=int,default=5,help="Maximum results per provider and query (1-10)")
@@ -151,6 +157,10 @@ def main():
         result=discover_sources(commercial_only=args.commercial_only,modality=args.modality,output_path=args.output)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return
+    if args.command=="run-sinhala-learning-agent":
+        result=run_autonomous_learning_cycle(args.registry,args.report,args.limit,args.query)
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        raise SystemExit(0 if result["status"]=="completed" else 1)
     if args.command=="search-sinhala-sources":
         result=search_public_sinhala_sources(queries=args.query,limit=args.limit)
         print(json.dumps(result,ensure_ascii=False,indent=2))
