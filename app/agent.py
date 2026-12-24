@@ -5,7 +5,7 @@ from app.planner import GoalPlanner
 from app.policy import check_request
 from app.self_improvement import review_capabilities
 from app.self_code_writer import write_self_code_drafts
-from app.feature_drafter import FEATURE_TEMPLATES, write_feature_draft
+from app.feature_drafter import FEATURE_TEMPLATES, review_feature_draft, write_feature_draft
 
 
 class SeedAgent:
@@ -73,6 +73,18 @@ class SeedAgent:
             f"වාර්තාව: {result['report_path']}\n"
             "ආරක්ෂාව: Python source ගොනුවක් නිර්මාණය කළේවත් code ධාවනය/යෙදවීම කළේවත් නැහැ. "
             "මිනිස් සමාලෝචනය සහ අනුමැතිය අවශ්‍යයි."
+        )
+
+    def _feature_review_reply(self):
+        try:
+            result = review_feature_draft(self.project_root)
+        except ValueError as exc:
+            return f"Feature draft සමාලෝචනය කළ නොහැක: {exc}"
+        return (
+            f"{result['feature_name']} draft වාර්තාව නැවත පරීක්ෂා කළා.\\n"
+            f"වාර්තාව: {result['report_path']}\\n"
+            "Digest, allowlist සහ AST පරීක්ෂා සාර්ථකයි.\\n"
+            "ආරක්ෂාව: code ධාවනය කළේවත් යෙදුවේවත් නැහැ; මිනිස් අනුමැතිය තවම අවශ්‍යයි."
         )
 
     def _self_code_reply(self):
@@ -164,7 +176,7 @@ class SeedAgent:
                 "ස්වාධීනව නව කරුණු තේරුම් ගැනීමට හැකියාව නැහැ."
             )
 
-        if lowered.startswith(("feature:", "විශේෂාංගය:")):
+        if lowered in {"review-feature-draft", "review feature draft", "draft-review", "draft සමාලෝචනය"}:\n            return self._feature_review_reply()\n\n        if lowered.startswith(("feature:", "විශේෂාංගය:")):
             return self._feature_reply(cleaned.split(":", 1)[1].strip())
 
         if any(term in lowered for term in (
