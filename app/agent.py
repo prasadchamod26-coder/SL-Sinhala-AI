@@ -54,33 +54,83 @@ class SeedAgent:
         )
         return self.planner.summarize(goal_text, tasks)
 
+    def _status_reply(self):
+        data = self.status()
+        return (
+            "SL Sinhala AI Core තත්ත්වය\n"
+            f"ඉලක්ක: {data['goal_count']} | කාර්යයන්: {data['task_count']}\n"
+            f"සම්පූර්ණ කළ කාර්යයන්: {data['completed_tasks']}\n"
+            f"මිනිස් අනුමැතිය බලාපොරොත්තු වන ක්‍රියා: {data['pending_approvals']}\n"
+            "දැනට ක්‍රියාත්මක වන්නේ දේශීය නීති-පාදක reasoning/planning පද්ධතියකි."
+        )
+
     def handle(self, user_text: str) -> str:
         decision = check_request("think")
         if not decision.allowed:
             return decision.reason
         cleaned = user_text.strip()
         if not cleaned:
-            return "කරුණාකර ඉල්ලීමක් ලියන්න."
+            return "කරුණාකර පණිවිඩයක් ලියන්න."
 
-        lowered = cleaned.lower()
-        if lowered in {"status", "තත්ත්වය", "ප්‍රගතිය", "progress"}:
-            data = self.status()
+        lowered = cleaned.lower().strip(" .!?。")
+        if lowered in {"exit", "quit"}:
+            return "පිටවීමට exit විධානය භාවිත කරන්න."
+
+        greetings = {"ආයුබෝවන්", "හෙලෝ", "හායි", "hello", "hi", "hey"}
+        if lowered in greetings or lowered.startswith(("ආයුබෝවන් ", "හෙලෝ ")):
             return (
-                "SL Sinhala AI Core තත්ත්වය\n"
-                f"ඉලක්ක: {data['goal_count']} | කාර්යයන්: {data['task_count']}\n"
-                f"සම්පූර්ණ කළ කාර්යයන්: {data['completed_tasks']}\n"
-                f"මිනිස් අනුමැතිය බලාපොරොත්තු වන ක්‍රියා: {data['pending_approvals']}\n"
-                "දැනට ක්‍රියාත්මක වන්නේ දේශීය නීති-පාදක reasoning/planning පද්ධතියකි."
+                "ආයුබෝවන්! 🙏 මම SL Sinhala AI. "
+                "දැනට මම දේශීය මතකය, ඉලක්ක කළමනාකරණය සහ සරල සැලසුම් සෑදීම "
+                "සඳහා වූ ආරම්භක පද්ධතියක්. ඔබට මගෙන් දෙයක් අහන්න හෝ ඉලක්කයක් දෙන්න පුළුවන්."
+            )
+
+        if any(phrase in lowered for phrase in (
+            "ඔයා කවුද", "ඔබ කවුද", "ඔයා මොකක්ද", "ඔබ මොකක්ද",
+            "who are you", "what are you",
+        )):
+            return (
+                "මම SL Sinhala AI — ඔබගේ ව්‍යාපෘතියේ දේශීය AI මූලික පද්ධතිය. "
+                "මම දැනට SQLite මතකය, ඉලක්ක සහ කාර්යයන් කළමනාකරණය, "
+                "සහ නීති-පාදක සැලසුම් භාවිත කරනවා. "
+                "මම තවම පුළුල් භාෂා අවබෝධයක් ඇති විශාල භාෂා ආකෘතියක් නොවෙයි."
+            )
+
+        if any(phrase in lowered for phrase in (
+            "මොනවද පුළුවන්", "මොනවාද පුළුවන්", "කරන්න පුළුවන්",
+            "හැකියාවන්", "ඔයාට පුළුවන්", "what can you do", "your capabilities",
+        )):
+            return (
+                "දැනට මට කළ හැක්කේ:\n"
+                "• ඔබගේ පණිවිඩ දේශීය මතකයේ සුරැකීම (හිස් පණිවිඩ සුරකන්නේ නැහැ).\n"
+                "• ඔබගේ ඉලක්ක කාර්යයන් 5ක සැලැස්මකට බෙදීම.\n"
+                "• ඉලක්ක, කාර්යයන් සහ බලාපොරොත්තු වන අනුමැති පිළිබඳ තත්ත්වය පෙන්වීම.\n"
+                "• ව්‍යාපෘතියේ නීති අනුව සීමිත තීරණ ගැනීම.\n"
+                "තවම මට සාමාන්‍ය ප්‍රශ්නවලට පුළුල් දැනුමෙන් පිළිතුරු දීමට හෝ "
+                "ස්වාධීනව නව කරුණු තේරුම් ගැනීමට හැකියාව නැහැ."
+            )
+
+        if any(word in lowered for word in ("තත්ත්වය", "ප්‍රගතිය", "progress", "status")):
+            return self._status_reply()
+
+        if lowered in {"උදව්", "help", "commands", "විධාන"}:
+            return (
+                "ඔබට මගෙන් මෙහෙම ඉල්ලන්න පුළුවන්:\n"
+                "• 'ඔයා කවුද?' — මගේ හැඳින්වීම.\n"
+                "• 'ඔයාට මොනවද පුළුවන්?' — හැකියාවන්.\n"
+                "• 'මගේ ව්‍යාපෘතියේ ප්‍රගතිය කියන්න' — දේශීය කාර්ය තත්ත්වය.\n"
+                "• 'සැලසුම්: [ඔබගේ ඉලක්කය]' — ඉලක්ක සැලැස්මක්.\n"
+                "• 'exit' — සංවාදයෙන් පිටවීම."
             )
 
         if cleaned.startswith("plan:") or cleaned.startswith("සැලසුම්:"):
             goal = cleaned.split(":", 1)[1].strip()
+            if not goal:
+                return "සැලැස්මක් සෑදීමට 'සැලසුම්: [ඔබගේ ඉලක්කය]' ලෙස ලියන්න."
             return self.plan_goal(goal)
 
         self.memory.remember("observation", cleaned)
         return (
-            "ඔබගේ පණිවිඩය දිගුකාලීන මතකයට සුරැකුවා.\n"
-            "මට දැනට එය ස්වාධීනව පුළුල් භාෂා අවබෝධයකින් විශ්ලේෂණය කළ නොහැක. "
-            "මෙම අදියරේදී මම දේශීය මතකය, ඉලක්ක සහ පැහැදිලි සැලසුම් නීති භාවිත කරමි.\n"
-            "ඉලක්කයක් සඳහා සැලැස්මක් සෑදීමට 'සැලසුම්: [ඔබගේ ඉලක්කය]' ලෙස යොදන්න."
+            "ඔබගේ පණිවිඩය දේශීය මතකයට සුරැකුවා.\n"
+            "මට තවම මේ ප්‍රශ්නයේ අර්ථය පුළුල් භාෂා අවබෝධයකින් විශ්ලේෂණය කළ නොහැක. "
+            "දැනට 'උදව්' ලෙස ලියන්න, නැත්නම් 'සැලසුම්: [ඉලක්කය]' භාවිත කරන්න."
         )

@@ -53,6 +53,31 @@ class PlannerTests(unittest.TestCase):
             self.assertIn("යෝජිත පියවර", reply)
             self.assertEqual(len(memory.tasks()), 25)
 
+    def test_greeting_and_identity_have_direct_sinhala_replies(self):
+        with tempfile.TemporaryDirectory() as folder:
+            agent = SeedAgent(Memory(Path(folder) / "core.db"))
+            self.assertIn("ආයුබෝවන්", agent.handle("ආයුබෝවන්"))
+            self.assertIn("SL Sinhala AI", agent.handle("ඔයා කවුද?"))
+
+    def test_capabilities_and_help_are_explained(self):
+        with tempfile.TemporaryDirectory() as folder:
+            agent = SeedAgent(Memory(Path(folder) / "core.db"))
+            self.assertIn("මතකයේ", agent.handle("ඔයාට මොනවද පුළුවන්?"))
+            self.assertIn("සැලසුම්:", agent.handle("උදව්"))
+
+    def test_blank_message_is_not_saved(self):
+        with tempfile.TemporaryDirectory() as folder:
+            memory = Memory(Path(folder) / "core.db")
+            agent = SeedAgent(memory)
+            before = len(memory.recent(100))
+            self.assertIn("පණිවිඩයක්", agent.handle("   "))
+            self.assertEqual(len(memory.recent(100)), before)
+
+    def test_progress_question_with_sentence_is_recognized(self):
+        with tempfile.TemporaryDirectory() as folder:
+            agent = SeedAgent(Memory(Path(folder) / "core.db"))
+            self.assertIn("Core තත්ත්වය", agent.handle("මගේ ව්‍යාපෘතියේ ප්‍රගතිය කියන්න."))
+
 
 if __name__ == "__main__":
     unittest.main()
