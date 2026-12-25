@@ -2,7 +2,8 @@ import unittest
 
 from app.sinhala_exam import grammar_questions, sit_exam, text_questions
 
-TEXTS = [f"මෙය පරීක්ෂණ වාක්‍යයක් ලෙස ලියන ලද අංක{n} වේ" for n in range(100)]
+# every sentence ends differently, so that completion questions have wrong options
+TEXTS = [f"මෙය පරීක්ෂණ වාක්‍යයක් ලෙස ලියන ලද අංක{n}" for n in range(100)]
 
 
 class SinhalaExamTests(unittest.TestCase):
