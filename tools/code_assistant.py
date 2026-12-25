@@ -46,7 +46,8 @@ def prompt(task, name):
         f"Task: {task}\n"
         "Reply with exactly two fenced python code blocks and nothing else. "
         f"First: the module app/generated/{name}.py. "
-        f"Second: unittest tests that import from app.generated.{name}."
+        f"Second: unittest tests that import from app.generated.{name}. "
+        "Keep both short: at most 3 tests, each string under 30 characters, never repeat words."
     )
 
 
@@ -70,7 +71,8 @@ def main():
 
     def ask(text, temperature, max_tokens):
         return model.create_chat_completion(
-            messages=[{"role": "user", "content": text}], temperature=temperature, max_tokens=max_tokens
+            messages=[{"role": "user", "content": text}], temperature=temperature, max_tokens=max_tokens,
+            repeat_penalty=1.15
         )["choices"][0]["message"]["content"]
 
     if not (name and task):  # nobody asked for anything: the model chooses
@@ -81,10 +83,18 @@ def main():
     module_path, test_path = paths(name)
     if Path(module_path).exists() or Path(test_path).exists():
         raise SystemExit("A module with this name already exists. Choose another name.")
-    reply = ask(prompt(task, name), 0.2, 2000)
-    print(reply, flush=True)
+    for attempt in range(3):
+        reply = ask(prompt(task, name), 0.2 + 0.3 * attempt, 1500)
+        print(reply, flush=True)
+        try:
+            files = parse(reply)
+            break
+        except (ValueError, SyntaxError) as error:
+            print(f"Attempt {attempt + 1} was not usable: {error}", flush=True)
+    else:
+        raise SystemExit("The model did not produce usable code in three attempts.")
     output = Path(sys.argv[1])
-    for relative, content in zip((module_path, test_path), parse(reply)):
+    for relative, content in zip((module_path, test_path), files):
         destination = output / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(content, encoding="utf-8")
