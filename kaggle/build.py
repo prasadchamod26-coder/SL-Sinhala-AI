@@ -13,6 +13,8 @@ def build(user, output, resume=False):
     tokenizer = (ROOT / "app/tokenizer.py").read_text(encoding="utf-8")
     script = (ROOT / "kaggle/train.py").read_text(encoding="utf-8")
     script = "".join(line for line in script.splitlines(True) if not line.startswith("from app."))
+    champion = json.loads((ROOT / "kaggle/champion.json").read_text(encoding="utf-8"))
+    script = script.replace("TUNED = {}", f"TUNED = {champion['settings']!r}", 1)
     if resume:
         script = script.replace("EXPECT_CHECKPOINT = False", "EXPECT_CHECKPOINT = True", 1)
     marker = 'if __name__ == "__main__":'

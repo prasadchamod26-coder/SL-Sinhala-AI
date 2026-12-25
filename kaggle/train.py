@@ -21,6 +21,9 @@ DUMP_URL = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articl
 EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is attached
 CONFIG = {"layers": 6, "heads": 6, "width": 384, "block": 256}
 MAX_VOCAB = 8000
+TUNED = {}  # filled from kaggle/champion.json by build.py
+DEFAULTS = {"lr": 3e-4, "weight_decay": 0.1}
+EVAL_BATCH = 16  # fixed, so that validation losses are comparable
 
 
 def clean_wikitext(text):
@@ -80,6 +83,10 @@ def main():
     max_seconds = float(os.environ.get("MAX_HOURS", "5")) * 3600
     max_steps = int(os.environ.get("MAX_STEPS", "0"))
     batch = int(os.environ.get("BATCH", "64"))
+    settings = {**DEFAULTS, **TUNED}
+    lr = float(os.environ.get("LR", settings["lr"]))
+    weight_decay = float(os.environ.get("WEIGHT_DECAY", settings["weight_decay"]))
+    torch.manual_seed(int(os.environ.get("SEED", "0")))
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if device == "cpu" and not os.environ.get("ALLOW_CPU"):
         raise SystemExit("No GPU. Verify your phone number on Kaggle and check the GPU quota.")
@@ -157,17 +164,19 @@ def main():
             return self.norm(x) @ self.tokens.weight.T
 
     model = GPT().to(device)
-    optimiser = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.1)
+    optimiser = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     scaler = torch.amp.GradScaler(device, enabled=device == "cuda")
     step = 0
     if saved:
         model.load_state_dict(saved["model"])
         optimiser.load_state_dict(saved["optimiser"])
         step = saved["step"]
+        for group in optimiser.param_groups:  # the saved state holds the old values
+            group.update(lr=lr, weight_decay=weight_decay)
     print(f"device={device} parameters={sum(p.numel() for p in model.parameters()):,} "
           f"train_tokens={len(data['train']):,} start_step={step}", flush=True)
 
-    def sample_batch(split, generator=None):
+    def sample_batch(split, generator=None, batch=batch):
         source = data[split]
         if len(source) <= block + 1:
             raise SystemExit(f"{split} text is too short")
@@ -207,7 +216,7 @@ def main():
     model.eval()
     with torch.no_grad():
         generator = torch.Generator().manual_seed(0)
-        validation_loss = sum(loss_of(*sample_batch("validation", generator)).item() for _ in range(20)) / 20
+        validation_loss = sum(loss_of(*sample_batch("validation", generator, EVAL_BATCH)).item() for _ in range(50)) / 50
         ids = tokenizer.encode("ශ්‍රී ලංකාව", add_special_tokens=False) or [tokenizer.bos_id]
         ids = torch.tensor([ids], device=device)
         for _ in range(200):
