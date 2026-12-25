@@ -1,0 +1,31 @@
+"""Assemble the single-file Kaggle kernel: python kaggle/build.py USER OUTPUT_DIR [--resume]."""
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+KERNEL, DATASET = "sl-sinhala-ai-train", "sl-sinhala-ai-checkpoint"
+
+
+def build(user, output, resume=False):
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    tokenizer = (ROOT / "app/tokenizer.py").read_text(encoding="utf-8")
+    script = (ROOT / "kaggle/train.py").read_text(encoding="utf-8")
+    script = "".join(line for line in script.splitlines(True) if not line.startswith("from app."))
+    if resume:
+        script = script.replace("EXPECT_CHECKPOINT = False", "EXPECT_CHECKPOINT = True", 1)
+    marker = 'if __name__ == "__main__":'
+    body, entry = script.rsplit(marker, 1)
+    (output / "train.py").write_text(f"{tokenizer}\n\n{body}{marker}{entry}", encoding="utf-8")
+    metadata = {
+        "id": f"{user}/{KERNEL}", "title": KERNEL, "code_file": "train.py",
+        "language": "python", "kernel_type": "script", "is_private": True,
+        "enable_gpu": True, "enable_internet": True,
+        "dataset_sources": [f"{user}/{DATASET}"] if resume else [],
+    }
+    (output / "kernel-metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    build(sys.argv[1], sys.argv[2], "--resume" in sys.argv[3:])
