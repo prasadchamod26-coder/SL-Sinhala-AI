@@ -3,6 +3,9 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// CI sets BUILD_NUMBER so that every release is newer than the installed app.
+def buildNumber = (System.getenv("BUILD_NUMBER") ?: "0").toInteger()
+
 android {
     namespace 'com.slsinhalaai.app'
     compileSdk 35
@@ -11,8 +14,8 @@ android {
         applicationId 'com.slsinhalaai.app'
         minSdk 23
         targetSdk 35
-        versionCode 4000
-        versionName '0.4.0'
+        versionCode 4000 + buildNumber
+        versionName "0.4.${buildNumber}"
     }
 
     signingConfigs {

@@ -85,7 +85,7 @@ class LearningCore(context: Context) {
                     .put("created_at", item.optLong("created_at")))
             lines.add(row.toString())
         }
-        return lines.joinToString("\\n")
+        return lines.joinToString("\n")
     }
 
 
