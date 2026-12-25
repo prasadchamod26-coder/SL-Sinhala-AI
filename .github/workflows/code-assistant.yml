@@ -1,20 +1,38 @@
 name: Code assistant
 
 on:
+  schedule:
+    - cron: '30 22 * * *'  # 04:00 Sri Lanka time
   workflow_dispatch:
     inputs:
       name:
-        description: 'New module name, e.g. word_counter'
-        required: true
+        description: 'Module name (leave empty to let it choose)'
+        required: false
       task:
-        description: 'What should the code do? (English works best)'
-        required: true
+        description: 'What should it do? (leave empty to let it choose)'
+        required: false
 
 permissions:
   contents: read
 
 jobs:
+  # Do not pile up requests while one is still waiting for the owner.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      open: ${{ steps.count.outputs.open }}
+    steps:
+      - id: count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --json headRefName --jq '[.[]|select(.headRefName|startswith("assistant/"))]|length')" >> "$GITHUB_OUTPUT"
+
   write:
+    needs: gate
+    if: needs.gate.outputs.open == '0' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -50,9 +68,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - env:
-          NAME: ${{ inputs.name }}
-        run: python -m unittest -v "tests.test_generated_$NAME"
+      - run: |
+          NAME=$(python -c 'import json,re; n=json.load(open("task.json"))["name"]; assert re.fullmatch("[a-z][a-z0-9_]{0,30}", n); print(n)')
+          python -m unittest -v "tests.test_generated_$NAME"
 
   # Copies the two files into a pull request without running them.
   propose:
@@ -69,9 +87,11 @@ jobs:
           path: ${{ runner.temp }}/candidate
       - env:
           GH_TOKEN: ${{ github.token }}
-          NAME: ${{ inputs.name }}
-          TASK: ${{ inputs.task }}
         run: |
+          read_field() { python3 -c 'import json,sys; print(" ".join(str(json.load(open(sys.argv[1]))[sys.argv[2]]).split()))' "$RUNNER_TEMP/candidate/task.json" "$1"; }
+          NAME=$(read_field name)
+          TASK=$(read_field task)
+          [[ "$NAME" =~ ^[a-z][a-z0-9_]{0,30}$ ]]
           branch="assistant/$NAME-$GITHUB_RUN_NUMBER"
           mkdir -p app/generated
           cp "$RUNNER_TEMP/candidate/app/generated/$NAME.py" "app/generated/$NAME.py"

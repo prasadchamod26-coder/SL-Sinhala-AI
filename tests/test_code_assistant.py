@@ -1,6 +1,6 @@
 import unittest
 
-from tools.code_assistant import parse, paths
+from tools.code_assistant import parse, parse_choice, paths
 
 
 class CodeAssistantTests(unittest.TestCase):
@@ -8,6 +8,13 @@ class CodeAssistantTests(unittest.TestCase):
         for name in ("../x", "a/b", "A", ""):
             with self.assertRaises(ValueError):
                 paths(name)
+
+    def test_own_choice_must_be_new_and_well_formed(self):
+        reply = "NAME: word_stats\nTASK: Count Sinhala words in a line of text."
+        self.assertEqual("word_stats", parse_choice(reply, [])[0])
+        for bad, existing in ((reply, ["word_stats"]), ("NAME: ../x\nTASK: something long enough", [])):
+            with self.assertRaises(ValueError):
+                parse_choice(bad, existing)
 
     def test_two_python_blocks_are_accepted(self):
         reply = "```python\nx = 1\n```\n```python\nimport unittest\ndef test_x():\n    pass\n```"
