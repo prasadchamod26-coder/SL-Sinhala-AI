@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from app.tokenizer import SinhalaTokenizer, SPECIAL_TOKENS  # removed by build.py
+from app.sinhala_exam import sit_exam  # removed by build.py
 
 DUMP_URL = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articles.xml.bz2"
 EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is attached
@@ -224,8 +225,17 @@ def main():
             probabilities[:len(SPECIAL_TOKENS)] = 0
             ids = torch.cat([ids, torch.multinomial(probabilities, 1)[None]], dim=1)
     sample = tokenizer.decode(ids[0].tolist())
-    metrics = {"step": step, "validation_loss": validation_loss, "perplexity": math.exp(min(validation_loss, 20))}
-    (work / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+
+    def loss_of_sentence(text):
+        encoded = torch.tensor([[tokenizer.bos_id] + tokenizer.encode(text, add_special_tokens=False)[:block]],
+                               device=device)
+        with torch.no_grad():
+            return F.cross_entropy(model(encoded[:, :-1])[0].float(), encoded[0, 1:]).item()
+
+    exam = sit_exam(loss_of_sentence, validation_texts)
+    metrics = {"step": step, "validation_loss": validation_loss, "perplexity": math.exp(min(validation_loss, 20)),
+               "exam": exam}
+    (work / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     (work / "sample.txt").write_text(sample, encoding="utf-8")
     (work / "ATTRIBUTION.txt").write_text(
         "Training text: Sinhala Wikipedia contributors, https://si.wikipedia.org, CC BY-SA 4.0.\n", encoding="utf-8")
