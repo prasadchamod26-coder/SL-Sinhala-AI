@@ -81,6 +81,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # the request contains only the two new files
       - uses: actions/download-artifact@v4
         with:
           name: candidate
