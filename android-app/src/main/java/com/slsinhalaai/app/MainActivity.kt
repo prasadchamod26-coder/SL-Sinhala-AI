@@ -58,7 +58,7 @@ class MainActivity : Activity() {
     }
 
 
-    /** Shows the AI's open requests. Approving happens on GitHub; the app holds no token. */
+    /** Shows the AI's open requests; the owner decides whether to merge. */
     private fun checkForAiRequests() {
         val repo = "prasadchamod26-coder/SL-Sinhala-AI"
         Thread {
@@ -78,14 +78,17 @@ class MainActivity : Activity() {
                         it.optJSONObject("head")?.optJSONObject("repo")?.optString("full_name") == repo
                 }
                 val newest = requests.firstOrNull() ?: return@Thread
-                val url = "https://github.com/$repo/pull/${newest.optInt("number")}"
+                val number = newest.optInt("number")
+                val sha = newest.getJSONObject("head").getString("sha")
+                val url = "https://github.com/$repo/pull/$number"
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     AlertDialog.Builder(this)
                         .setTitle("AI එකෙන් request එකක් (${requests.size})")
-                        .setMessage("${newest.optString("title")}\n\nGitHub එකේ බලලා, කැමති නම් Merge කරන්න.")
+                        .setMessage("${newest.optString("title")}\n\nවෙනස බලලා, කැමති නම් Merge කරන්න.")
                         .setNegativeButton("පසුව", null)
-                        .setPositiveButton("බලන්න") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .setNeutralButton("බලන්න") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .setPositiveButton("Merge") { _, _ -> approveRequest(repo, number, sha) }
                         .show()
                 }
             } catch (_: Exception) {
@@ -93,6 +96,71 @@ class MainActivity : Activity() {
             } finally {
                 connection?.disconnect()
             }
+        }.start()
+    }
+
+    private fun approveRequest(repo: String, number: Int, sha: String) {
+        val store = TokenStore(this)
+        val saved = store.load()
+        if (saved != null) {
+            mergeRequest(repo, number, sha, saved)
+            return
+        }
+        val field = EditText(this).apply {
+            hint = "github_pat_..."
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        AlertDialog.Builder(this)
+            .setTitle("GitHub token එක දාන්න")
+            .setMessage("මේ repo එකට විතරක් හදපු fine-grained token එකක් දාන්න. එය මේ phone එකේ encrypt කර තබයි.")
+            .setView(field)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save & Merge") { _, _ ->
+                val token = field.text.toString().trim()
+                if (token.startsWith("github_pat_")) {
+                    store.save(token)
+                    mergeRequest(repo, number, sha, token)
+                } else {
+                    Toast.makeText(this, "Fine-grained token එකක් (github_pat_) අවශ්‍යයි.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    /** Merges exactly the commit that was shown; GitHub refuses if the request changed since. */
+    private fun mergeRequest(repo: String, number: Int, sha: String, token: String) {
+        Thread {
+            var connection: HttpURLConnection? = null
+            val message = try {
+                connection = (URL("https://api.github.com/repos/$repo/pulls/$number/merge").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PUT"
+                    doOutput = true
+                    connectTimeout = 12000
+                    readTimeout = 20000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("User-Agent", "SL-Sinhala-AI-Android")
+                }
+                val body = JSONObject().put("sha", sha).put("merge_method", "squash").toString()
+                connection.outputStream.use { it.write(body.toByteArray()) }
+                when (val code = connection.responseCode) {
+                    200 -> "Merge කළා."
+                    401 -> {
+                        TokenStore(this).clear()
+                        "Token එක වැරදියි හෝ කල් ඉකුත් වෙලා. නැවත දාන්න."
+                    }
+                    403, 404 -> {
+                        TokenStore(this).clear()
+                        "Token එකට අවසර නැහැ. Permissions බලා නැවත දාන්න."
+                    }
+                    else -> "Merge කරන්න බැරි වුණා (error $code)."
+                }
+            } catch (_: Exception) {
+                "Internet සම්බන්ධතාවය පරීක්ෂා කරන්න."
+            } finally {
+                connection?.disconnect()
+            }
+            runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
         }.start()
     }
 
