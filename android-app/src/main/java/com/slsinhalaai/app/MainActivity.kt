@@ -322,7 +322,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildCoreBrainPage() {
-        content.addView(label("LOCAL AUTONOMOUS FOUNDATION  /  v0.4.0", 10f, cyan, true))
+        content.addView(label("LOCAL AUTONOMOUS FOUNDATION  /  v${packageManager.getPackageInfo(packageName, 0).versionName}", 10f, cyan, true))
         content.addView(label("Core Brain", 23f, white, true), margin(0, 5, 0, 5))
         content.addView(label("ප්‍රධාන ඉලක්කය තේරුම්ගෙන, කාර්යයන් සැලසුම් කර, ප්‍රගතිය සුරකින මූලික පද්ධතිය.", 13f, muted, false), margin(0, 0, 0, 14))
 
