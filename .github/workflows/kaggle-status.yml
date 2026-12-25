@@ -1,0 +1,22 @@
+name: Kaggle status (read only)
+
+on:
+  push:
+    branches: [test/kaggle-status]
+
+permissions:
+  contents: read
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+    steps:
+      - run: pip install 'kaggle==2.2.6'
+      - run: |
+          echo "--- list"; kaggle kernels list --mine --csv || true
+          echo "--- status"; kaggle kernels status "$KAGGLE_USERNAME/sl-sinhala-ai-train" || true
+          echo "--- output"; kaggle kernels output "$KAGGLE_USERNAME/sl-sinhala-ai-train" -p out || true
+          echo "--- log"; cat out/*.log 2>/dev/null | tail -c 3000 || true
