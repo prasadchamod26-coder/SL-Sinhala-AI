@@ -1,0 +1,108 @@
+name: Code assistant
+
+on:
+  schedule:
+    - cron: '30 22 * * *'  # 04:00 Sri Lanka time
+  workflow_dispatch:
+    inputs:
+      name:
+        description: 'Module name (leave empty to let it choose)'
+        required: false
+      task:
+        description: 'What should it do? (leave empty to let it choose)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Do not pile up requests while one is still waiting for the owner.
+  gate:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      open: ${{ steps.count.outputs.open }}
+    steps:
+      - id: count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --json headRefName --jq '[.[]|select(.headRefName|startswith("assistant/"))]|length')" >> "$GITHUB_OUTPUT"
+
+  write:
+    needs: gate
+    if: needs.gate.outputs.open == '0' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install llama-cpp-python huggingface_hub --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+      - name: Ask the code model
+        env:
+          NAME: ${{ inputs.name }}
+          TASK: ${{ inputs.task }}
+        run: python tools/code_assistant.py "$RUNNER_TEMP/candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate
+
+  # Model-written code runs only here: no secrets and no write access.
+  test:
+    needs: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          NAME=$(python -c 'import json,re; n=json.load(open("task.json"))["name"]; assert re.fullmatch("[a-z][a-z0-9_]{0,30}", n); print(n)')
+          python -m unittest -v "tests.test_generated_$NAME"
+
+  # Copies the two files into a pull request without running them.
+  propose:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/candidate
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read_field() { python3 -c 'import json,sys; print(" ".join(str(json.load(open(sys.argv[1]))[sys.argv[2]]).split()))' "$RUNNER_TEMP/candidate/task.json" "$1"; }
+          NAME=$(read_field name)
+          TASK=$(read_field task)
+          [[ "$NAME" =~ ^[a-z][a-z0-9_]{0,30}$ ]]
+          branch="assistant/$NAME-$GITHUB_RUN_NUMBER"
+          mkdir -p app/generated
+          cp "$RUNNER_TEMP/candidate/app/generated/$NAME.py" "app/generated/$NAME.py"
+          cp "$RUNNER_TEMP/candidate/tests/test_generated_$NAME.py" "tests/test_generated_$NAME.py"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add "app/generated/$NAME.py" "tests/test_generated_$NAME.py"
+          git commit -m "Add model-written module $NAME"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "New code from the assistant: $NAME" \
+            --body "Task: $TASK
+
+          Written by an open code model. Its own tests passed, which does not prove it is correct. Read it before merging."
