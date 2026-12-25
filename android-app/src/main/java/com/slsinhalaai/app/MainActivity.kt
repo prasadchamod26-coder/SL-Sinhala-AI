@@ -54,8 +54,47 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = 0
         showPage("Dashboard")
         checkForAppUpdate()
+        checkForAiRequests()
     }
 
+
+    /** Shows the AI's open requests. Approving happens on GitHub; the app holds no token. */
+    private fun checkForAiRequests() {
+        val repo = "prasadchamod26-coder/SL-Sinhala-AI"
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://api.github.com/repos/$repo/pulls?state=open&per_page=50").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "SL-Sinhala-AI-Android")
+                }
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@Thread
+                val pulls = org.json.JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+                // Only requests made by this repository's own workflow; anyone can open a PR on a public repo.
+                val requests = (0 until pulls.length()).map { pulls.getJSONObject(it) }.filter {
+                    it.optJSONObject("user")?.optString("login") == "github-actions[bot]" &&
+                        it.optJSONObject("head")?.optJSONObject("repo")?.optString("full_name") == repo
+                }
+                val newest = requests.firstOrNull() ?: return@Thread
+                val url = "https://github.com/$repo/pull/${newest.optInt("number")}"
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    AlertDialog.Builder(this)
+                        .setTitle("AI එකෙන් request එකක් (${requests.size})")
+                        .setMessage("${newest.optString("title")}\n\nGitHub එකේ බලලා, කැමති නම් Merge කරන්න.")
+                        .setNegativeButton("පසුව", null)
+                        .setPositiveButton("බලන්න") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .show()
+                }
+            } catch (_: Exception) {
+                // Offline or rate limited: try again the next time the app opens.
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
 
     private fun checkForAppUpdate(showNoUpdate: Boolean = false) {
         Thread {
