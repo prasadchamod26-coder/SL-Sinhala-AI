@@ -10,7 +10,8 @@ KERNEL, DATASET = "sl-sinhala-ai-train", "sl-sinhala-ai-checkpoint"
 def build(user, output, resume=False):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    tokenizer = (ROOT / "app/tokenizer.py").read_text(encoding="utf-8")
+    tokenizer = "\n\n".join(
+        (ROOT / path).read_text(encoding="utf-8") for path in ("app/tokenizer.py", "app/sinhala_exam.py"))
     script = (ROOT / "kaggle/train.py").read_text(encoding="utf-8")
     script = "".join(line for line in script.splitlines(True) if not line.startswith("from app."))
     champion = json.loads((ROOT / "kaggle/champion.json").read_text(encoding="utf-8"))
