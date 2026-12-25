@@ -17,6 +17,9 @@ if grep -qi "^$kernel," <<<"$mine"; then
     exit 0
   fi
   kaggle kernels output "$kernel" -p "$work/output"
+  if [[ -f "$work/output/metrics.json" && -n "${STATUS_FILE:-}" ]]; then
+    cp "$work/output/metrics.json" "$STATUS_FILE"
+  fi
 fi
 
 found="$(kaggle datasets list --mine --search sl-sinhala-ai-checkpoint --csv)"

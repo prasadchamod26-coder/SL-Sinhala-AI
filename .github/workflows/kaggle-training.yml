@@ -32,6 +32,38 @@ jobs:
           python-version: '3.12'
       - name: Start the next training run
         if: env.KAGGLE_USERNAME != '' && env.KAGGLE_API_TOKEN != ''
+        env:
+          STATUS_FILE: ${{ runner.temp }}/metrics.json
         run: |
           pip install 'kaggle==2.2.6'
           ./kaggle/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: metrics
+          path: ${{ runner.temp }}/metrics.json
+          if-no-files-found: ignore
+
+  # Separate job: only this one may write, and it never sees the Kaggle token.
+  publish:
+    needs: train
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: metrics
+          path: ${{ runner.temp }}/in
+          merge-multiple: true
+      - env:
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -f "$RUNNER_TEMP/in/metrics.json" ] || exit 0
+          mkdir "$RUNNER_TEMP/status" && cd "$RUNNER_TEMP/status"
+          jq --arg d "$(TZ=Asia/Colombo date +'%F %H:%M')" '. + {updated: $d}' ../in/metrics.json > status.json
+          git init -q -b status
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add status.json && git commit -qm 'Update training status'
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" status
