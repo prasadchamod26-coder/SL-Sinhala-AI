@@ -1,0 +1,36 @@
+name: CPU training test
+
+on:
+  push:
+    branches: [test/cpu-training]
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Train for 30 minutes on real Sinhala Wikipedia text
+        env:
+          ALLOW_CPU: '1'
+          MAX_HOURS: '0.5'
+          BATCH: '16'
+          WORK_DIR: ${{ runner.temp }}/work
+          INPUT_DIR: ${{ runner.temp }}/none
+        run: |
+          python kaggle/build.py test "$RUNNER_TEMP/kernel"
+          python -u "$RUNNER_TEMP/kernel/train.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpu-training-results
+          path: |
+            ${{ runner.temp }}/work/metrics.json
+            ${{ runner.temp }}/work/sample.txt
+            ${{ runner.temp }}/work/ATTRIBUTION.txt
