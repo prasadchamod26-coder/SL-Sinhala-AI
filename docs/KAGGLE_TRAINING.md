@@ -29,3 +29,9 @@ settings that learn quickly, which may not be best for long training.
 
 To get pull requests, enable repository Settings, Actions, General,
 "Allow GitHub Actions to create and approve pull requests".
+
+## ප්‍රශ්න-උත්තර data
+
+Wikipedia ලිපිවල "X යනු ..." කියන පළමු වාක්‍යයෙන් ප්‍රශ්න-උත්තර යුගල හැදෙනවා (`app/qa_data.py`), training data වලින් උපරිම 5%ක් විදිහට.
+හැම run එකකම `metrics.json` එකේ `answers` යටතේ උත්තර 20ක් එනවා: `learned` = ඉගෙනගත් ලිපිවලින්, `unseen` = දැකලා නැති ලිපිවලින්.
+`article` කියන්නේ Wikipedia වාක්‍යය (CC BY-SA 4.0); `answer` එක model එක ලියපු එක. හරිද කියලා බලන්නේ හිමිකරු.
