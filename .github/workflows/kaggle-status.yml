@@ -19,4 +19,6 @@ jobs:
           echo "--- list"; kaggle kernels list --mine --csv || true
           echo "--- status"; kaggle kernels status "$KAGGLE_USERNAME/sl-sinhala-ai-train" || true
           echo "--- output"; kaggle kernels output "$KAGGLE_USERNAME/sl-sinhala-ai-train" -p out || true
-          echo "--- log"; cat out/*.log 2>/dev/null | tail -c 3000 || true
+          echo "--- log"; cat out/*.log 2>/dev/null | tail -c 4000 || true
+          echo "--- metrics"; cat out/metrics.json 2>/dev/null || true
+          echo; echo "--- sample"; head -c 900 out/sample.txt 2>/dev/null || true
