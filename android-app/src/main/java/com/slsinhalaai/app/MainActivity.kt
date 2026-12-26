@@ -397,6 +397,8 @@ class MainActivity : Activity() {
         hero.addView(label("NEXT MILESTONE  ·  Build and validate our own Sinhala model", 10f, muted, true), margin(0, 10, 0, 0))
         content.addView(hero, margin(0, 0, 0, 14))
 
+        content.addView(trainingCard(), margin(0, 0, 0, 14))
+
         content.addView(label("SYSTEM MODULES", 11f, muted, true), margin(0, 0, 0, 9))
         val modules = listOf(
             ModuleItem("01", "AI CHAT", "Live model connected", cyan),
@@ -418,6 +420,38 @@ class MainActivity : Activity() {
         note.addView(label("HONEST STATUS", 10f, purple, true))
         note.addView(label("සජීවී Chat එක Cloudflare AI භාවිතා කරයි. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. තවම Model weights පුහුණු කරන්නේ නැහැ.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(note, margin(0, 4, 0, 0))
+    }
+
+    /** Public, read-only training status written to the repository's "status" branch. */
+    private fun trainingCard(): View {
+        val c = card()
+        c.addView(label("MODEL TRAINING", 10f, cyan, true))
+        val text = label("Loading...", 12f, white, false)
+        c.addView(text, margin(0, 7, 0, 0))
+        Thread {
+            var connection: HttpURLConnection? = null
+            val message = try {
+                connection = (URL("https://raw.githubusercontent.com/prasadchamod26-coder/SL-Sinhala-AI/status/status.json").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                }
+                if (connection.responseCode == HttpURLConnection.HTTP_OK) {
+                    val status = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val exam = status.optJSONObject("exam")
+                    "Steps: ${status.optInt("step")}\nValidation loss: ${"%.3f".format(status.optDouble("validation_loss"))}\n" +
+                        "විභාග ලකුණු: ${exam?.let { "${it.optDouble("marks_percent")}%" } ?: "තවම නැහැ"}\n" +
+                        "Updated: ${status.optString("updated")}"
+                } else {
+                    "තවම ප්‍රතිඵල නැහැ. ඊළඟ training run එකෙන් පසු පෙනේවි."
+                }
+            } catch (_: Exception) {
+                "Internet සම්බන්ධතාවය පරීක්ෂා කරන්න."
+            } finally {
+                connection?.disconnect()
+            }
+            runOnUiThread { text.text = message }
+        }.start()
+        return c
     }
 
     private fun moduleCard(item: ModuleItem): View {
