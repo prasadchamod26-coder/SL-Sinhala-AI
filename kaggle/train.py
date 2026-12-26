@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from app.tokenizer import SinhalaTokenizer, SPECIAL_TOKENS  # removed by build.py
-from app.sinhala_exam import sit_exam  # removed by build.py
+from app.sinhala_exam import practice_sentences, sit_exam  # removed by build.py
 
 DUMP_URL = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articles.xml.bz2"
 EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is attached
@@ -126,6 +126,10 @@ def main():
         return torch.tensor(ids, dtype=torch.long)
 
     data = {"train": encode(train_texts), "validation": encode(validation_texts)}
+    # About 2% of training is grammar practice; validation stays pure Wikipedia.
+    practice = encode(["\n".join(practice_sentences())])
+    repeats = len(data["train"]) // (50 * len(practice))
+    data["train"] = torch.cat([data["train"], practice.repeat(repeats)])
     block, width = config["block"], config["width"]
 
     class Block(nn.Module):
