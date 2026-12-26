@@ -17,6 +17,7 @@ from pathlib import Path
 
 from app.tokenizer import SinhalaTokenizer, SPECIAL_TOKENS  # removed by build.py
 from app.sinhala_exam import practice_sentences, sit_exam  # removed by build.py
+from app.qa_data import definition_pairs, prompt, review_set, training_text  # removed by build.py
 
 DUMP_URL = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articles.xml.bz2"
 EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is attached
@@ -130,6 +131,11 @@ def main():
     practice = encode(["\n".join(practice_sentences())])
     repeats = len(data["train"]) // (50 * len(practice))
     data["train"] = torch.cat([data["train"], practice.repeat(repeats)])
+    # Question-answer form of the learned articles: at most about 5%, never more than 5 copies.
+    learned_pairs, unseen_pairs = definition_pairs(train_texts), definition_pairs(validation_texts)
+    if learned_pairs:
+        answers = encode([training_text(learned_pairs)])
+        data["train"] = torch.cat([data["train"], answers.repeat(min(5, len(data["train"]) // (20 * len(answers))))])
     block, width = config["block"], config["width"]
 
     class Block(nn.Module):
@@ -237,13 +243,28 @@ def main():
             return F.cross_entropy(model(encoded[:, :-1])[0].float(), encoded[0, 1:]).item()
 
     exam = sit_exam(loss_of_sentence, validation_texts)
+
+    def answer(question):
+        asked = tokenizer.encode(prompt(question), add_special_tokens=False)[-block:]
+        reply = []
+        with torch.no_grad():
+            while len(reply) < 120:
+                logits = model(torch.tensor([(asked + reply)[-block:]], device=device))[0, -1]
+                logits[:len(SPECIAL_TOKENS)] = float("-inf")
+                reply.append(int(logits.argmax()))
+                if tokenizer.tokens[reply[-1]] == "\n":
+                    break
+        return tokenizer.decode(reply).strip()
+
+    answers = [{"source": source, "question": question, "answer": answer(question), "article": article}
+               for source, question, article in review_set(learned_pairs, unseen_pairs)]
     metrics = {"step": step, "validation_loss": validation_loss, "perplexity": math.exp(min(validation_loss, 20)),
-               "exam": exam}
+               "exam": exam, "qa_pairs": len(learned_pairs), "answers": answers}
     (work / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     (work / "sample.txt").write_text(sample, encoding="utf-8")
     (work / "ATTRIBUTION.txt").write_text(
         "Training text: Sinhala Wikipedia contributors, https://si.wikipedia.org, CC BY-SA 4.0.\n", encoding="utf-8")
-    print(json.dumps(metrics), sample, sep="\n")
+    print(json.dumps(metrics, ensure_ascii=False), sample, sep="\n")
 
 
 if __name__ == "__main__":

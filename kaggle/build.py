@@ -11,7 +11,7 @@ def build(user, output, resume=False):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     tokenizer = "\n\n".join(
-        (ROOT / path).read_text(encoding="utf-8") for path in ("app/tokenizer.py", "app/sinhala_exam.py"))
+        (ROOT / path).read_text(encoding="utf-8") for path in ("app/tokenizer.py", "app/sinhala_exam.py", "app/qa_data.py"))
     script = (ROOT / "kaggle/train.py").read_text(encoding="utf-8")
     script = "".join(line for line in script.splitlines(True) if not line.startswith("from app."))
     champion = json.loads((ROOT / "kaggle/champion.json").read_text(encoding="utf-8"))
