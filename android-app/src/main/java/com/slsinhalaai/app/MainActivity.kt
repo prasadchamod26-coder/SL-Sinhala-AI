@@ -290,13 +290,19 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(14), dp(18), dp(8))
             // Keep the bottom navigation above Android's system navigation bar.
             setOnApplyWindowInsetsListener { view, insets ->
-                val bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    insets.getInsets(WindowInsets.Type.systemBars()).bottom
+                val topInset: Int
+                val bottomInset: Int
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                    topInset = bars.top
+                    bottomInset = bars.bottom
                 } else {
                     @Suppress("DEPRECATION")
-                    insets.systemWindowInsetBottom
+                    topInset = insets.systemWindowInsetTop
+                    @Suppress("DEPRECATION")
+                    bottomInset = insets.systemWindowInsetBottom
                 }
-                view.setPadding(dp(18), dp(14), dp(18), dp(8) + bottomInset)
+                view.setPadding(dp(18), dp(14) + topInset, dp(18), dp(8) + bottomInset)
                 insets
             }
         }
@@ -367,7 +373,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         labels.addView(label("SL SINHALA AI", 17f, white, true))
-        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.2.0", 9f, muted, true))
+        labels.addView(label("INTELLIGENCE SYSTEM  •  v${packageManager.getPackageInfo(packageName, 0).versionName}", 9f, muted, true))
         box.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val status = TextView(this).apply {
             text = "● SEED"
@@ -389,7 +395,7 @@ class MainActivity : Activity() {
         val hero = card()
         hero.addView(label("SYSTEM STATUS  /  SEED v0.1", 10f, cyan, true))
         hero.addView(label("Foundation is ready.", 21f, white, true), margin(0, 9, 0, 4))
-        hero.addView(label("Live AI connected • Local Learning Core initialized", 12f, muted, false))
+        hero.addView(label("Local rule-based chat • Local Learning Core initialized", 12f, muted, false))
         val progress = View(this).apply {
             background = shape(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(cyan, purple), 8)
         }
@@ -401,7 +407,7 @@ class MainActivity : Activity() {
 
         content.addView(label("SYSTEM MODULES", 11f, muted, true), margin(0, 0, 0, 9))
         val modules = listOf(
-            ModuleItem("01", "AI CHAT", "Live model connected", cyan),
+            ModuleItem("01", "AI CHAT", "Local rule-based replies", cyan),
             ModuleItem("02", "RESEARCH", "Planned module", purple),
             ModuleItem("03", "SKILLS", "Planned module", cyan),
             ModuleItem("04", "MEMORY", "Local chat history active", purple),
@@ -418,7 +424,7 @@ class MainActivity : Activity() {
         content.addView(grid)
         val note = card()
         note.addView(label("HONEST STATUS", 10f, purple, true))
-        note.addView(label("සජීවී Chat එක Cloudflare AI භාවිතා කරයි. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. තවම Model weights පුහුණු කරන්නේ නැහැ.", 12f, muted, false), margin(0, 7, 0, 0))
+        note.addView(label("Chat එක දුරකථනයේම ඇති නීති අනුව උත්තර දෙයි; පුහුණු වන model එක තවම App එකට සම්බන්ධ නැහැ. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. Model එක පුහුණු වන්නේ Kaggle හි ය.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(note, margin(0, 4, 0, 0))
     }
 
