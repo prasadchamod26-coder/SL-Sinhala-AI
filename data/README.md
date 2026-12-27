@@ -1,7 +1,7 @@
-# හිමිකරු දුන් ප්‍රශ්න-උත්තර (`owner_qa.jsonl`)
+# හිමිකරුගේ ප්‍රශ්න-උත්තර (`owner_qa.jsonl`)
 
-2026-12-27 හිමිකරු එවූ "1000 Questions" Word file එකෙන් තෝරාගත් ඒවා.
+පේළියකට එකක්: `{"question": "...", "answer": "..."}`. මෙහි ඇති ඒවා training data වලට එකතු වෙනවා (උපරිම 1%ක් විතර).
 
-- අංකය විතරක් වෙනස් වෙන පිටපත්, එකම උත්තරය නැවත නැවත එන template ප්‍රශ්න, අදහසක් නැති සංසන්දන සහ අපේ model එකට නැති හැකියාවන් කියන උත්තර අයින් කළා.
-- file එක program එකකින් හදපු එකක් (python-docx). ලිවූ කෙනා හෝ AI සේවාව තහවුරු කර නැහැ.
-- කරුණු සියල්ල ස්වාධීනව තහවුරු කර නැහැ. වැරැද්දක් දැක්කොත් මේ file එක නිවැරදි කරන්න.
+**මිනිසෙක් තනියම ලියපු ඒවා විතරක් දාන්න.** Gemini, ChatGPT වගේ AI සේවාවල උත්තර දාන්න එපා:
+ඒ සේවාවල නීති ඒවා model පුහුණු කරන්න පාවිච්චි කිරීම සීමා කරනවා
+([Google Terms](https://policies.google.com/terms): "using AI-generated content from our services to develop machine learning models or related AI technology").
