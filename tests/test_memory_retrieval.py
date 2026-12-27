@@ -21,6 +21,14 @@ class MemoryRetrievalTests(unittest.TestCase):
         self.assertEqual(results[0]["category"], "project")
         self.assertGreaterEqual(results[0]["relevance"], 0.25)
 
+    def test_conjunct_words_stay_whole(self):
+        self.memory.remember("note", "ශ්‍රේණිය ගැන සටහනක්")
+        self.assertEqual(self.memory.search_memories("ශ්‍රී"), [])
+
+    def test_common_words_alone_do_not_match(self):
+        self.memory.remember("note", "මගේ බල්ලා කළුයි")
+        self.assertEqual(self.memory.search_memories("මගේ ගම මොකක්ද"), [])
+
     def test_returns_empty_for_empty_or_unmatched_query(self):
         self.memory.remember("note", "කෘෂිකර්මය පිළිබඳ සටහනක්")
         self.assertEqual(self.memory.search_memories(""), [])

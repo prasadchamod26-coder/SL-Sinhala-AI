@@ -13,6 +13,12 @@ def utc_now():
     return datetime.now(timezone.utc).isoformat()
 
 
+# Words too common to show that two sentences are about the same thing.
+STOP_WORDS = frozenset(
+    "මම මට මගේ අපි අපේ ඔබ ඔබේ ඔබගේ ඔයා ඔයාගේ එය එක ඒ මේ මෙම ඔය ගැන සහ හා හෝ නම් කුමක් කුමක්ද මොකක් මොකක්ද "
+    "මොනවා මොනවද කවුද කොහෙද කොහොමද ඇයි කියන්න the is are my your what and or of to in about".split())
+
+
 class Memory:
     def __init__(self, database_path: Path):
         self.database_path = Path(database_path)
@@ -91,19 +97,15 @@ class Memory:
         """Tokenize Unicode words without external NLP dependencies."""
         terms = set()
         current = []
-        for char in value.lower():
-            category = unicodedata.category(char)
-            if category[0] in {"L", "N", "M"}:
+        for char in unicodedata.normalize("NFC", value).lower() + " ":
+            # Sinhala conjuncts such as ශ්‍රී contain a zero width joiner; it is part of the word.
+            if unicodedata.category(char)[0] in {"L", "N", "M"} or char in "\u200c\u200d":
                 current.append(char)
             elif current:
-                token = "".join(current).strip()
-                if len(token) > 1:
+                token = "".join(current)
+                if len(token) > 1 and token not in STOP_WORDS:
                     terms.add(token)
                 current = []
-        if current:
-            token = "".join(current).strip()
-            if len(token) > 1:
-                terms.add(token)
         return terms
 
     def search_memories(self, query: str, limit: int = 5):
