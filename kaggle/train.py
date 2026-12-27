@@ -25,6 +25,7 @@ EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is at
 CONFIG = {"layers": 6, "heads": 6, "width": 384, "block": 256}
 MAX_VOCAB = 8000
 TUNED = {}  # filled from kaggle/champion.json by build.py
+OWNER_PAIRS = []  # filled from data/owner_qa.jsonl by build.py
 DEFAULTS = {"lr": 3e-4, "weight_decay": 0.1}
 EVAL_BATCH = 16  # fixed, so that validation losses are comparable
 
@@ -140,6 +141,10 @@ def main():
     # Step-by-step arithmetic and comparison: at most about 5% of training.
     reasoning = encode(["".join(training_examples())])
     data["train"] = torch.cat([data["train"], reasoning[:len(data["train"]) // 20]])
+    # The owner's own questions are few, so they are repeated: at most about 1% of training.
+    if OWNER_PAIRS:
+        owner = encode([training_text(OWNER_PAIRS)])
+        data["train"] = torch.cat([data["train"], owner.repeat(min(20, len(data["train"]) // (100 * len(owner))))])
     block, width = config["block"], config["width"]
 
     class Block(nn.Module):
