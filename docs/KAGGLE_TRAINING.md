@@ -43,5 +43,5 @@ Wikipedia ලිපිවල "X යනු ..." කියන පළමු වා�
 
 ## App එකේ model එක
 
-හැම run එකකම කලින් run එකේ checkpoint එක `tools/export_model.py` මගින් `sinhala-model.slm` (21 MB පමණ) බවට හැරිලා `model` කියන GitHub prerelease එකට යනවා.
+හැම run එකකම කලින් run එකේ checkpoint එක `tools/export_model.py` මගින් `sinhala-model.slm` (28 MB පමණ) බවට හැරිලා `model` කියන GitHub prerelease එකට යනවා.
 App එකේ **My Model** පිටුවෙන් download කරලා phone එකේම දුවවන්න පුළුවන් (`SinhalaModel.kt`). Weights public වෙනවා, CC BY-SA 4.0 යටතේ.

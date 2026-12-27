@@ -2,6 +2,8 @@ package com.slsinhalaai.app
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -50,6 +52,9 @@ class MainActivity : Activity() {
     private var model: SinhalaModel? = null
     private var modelBusy = false
     private var modelRequest = 0
+    private data class Answer(val question: String, val answer: String, val step: Int)
+    private var lastAnswer: Answer? = null
+    private val marks by lazy { AnswerMarks(filesDir) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -708,7 +713,7 @@ class MainActivity : Activity() {
         content.addView(label("මගේ Model එක", 22f, white, true), margin(0, 5, 0, 6))
         content.addView(label("මේක මුල සිට පුහුණු වෙන පොඩි model එකක්. වාක්‍ය ලියයි, ඒත් කරුණු බොහෝවිට වැරදියි. " +
             "Internet ඕන model එක download කරන්න විතරයි. (Wikipedia, CC BY-SA 4.0)", 12f, muted, false), margin(0, 0, 0, 10))
-        val status = label(if (modelStore.exists()) "Model එක phone එකේ තියෙනවා." else "තවම download කරලා නැහැ (21 MB පමණ).", 12f, cyan, false)
+        val status = label(if (modelStore.exists()) "Model එක phone එකේ තියෙනවා." else "තවම download කරලා නැහැ (28 MB පමණ).", 12f, cyan, false)
         val download = Button(this).apply { text = if (modelStore.exists()) "අලුත් model එක ගන්න" else "Model එක download කරන්න" }
         val box = EditText(this).apply {
             hint = "උදා: ශ්‍රී ලංකාව"
@@ -723,9 +728,39 @@ class MainActivity : Activity() {
         val ask = Button(this).apply { text = "ප්‍රශ්නයක් අහන්න" }
         val stop = Button(this).apply { text = "නවත්වන්න" }
         val output = label("", 15f, white, false).apply { setTextIsSelectable(true) }
+        val judge = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            visibility = View.GONE
+        }
+        val right = Button(this).apply { text = "✓ හරි" }
+        val wrong = Button(this).apply { text = "✗ වැරදි" }
+        judge.addView(right, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        judge.addView(wrong, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val tally = label(marks.summary(), 12f, muted, false)
+        val copy = Button(this).apply { text = "ලකුණු copy කරන්න" }
+        fun mark(correct: Boolean) {
+            val answered = lastAnswer ?: return
+            marks.add(answered.question, answered.answer, correct, answered.step)
+            lastAnswer = null
+            judge.visibility = View.GONE
+            tally.text = marks.summary()
+        }
+        right.setOnClickListener { mark(true) }
+        wrong.setOnClickListener { mark(false) }
+        copy.setOnClickListener {
+            val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+            clipboard.setPrimaryClip(ClipData.newPlainText("marks", marks.export()))
+            Toast.makeText(this, "Copy වුණා. Chat එකකට paste කරන්න පුළුවන්.", Toast.LENGTH_LONG).show()
+        }
         download.setOnClickListener { downloadModel(status) }
-        write.setOnClickListener { runModel(box.text.toString().trim(), false, status, output) }
-        ask.setOnClickListener { runModel(box.text.toString().trim(), true, status, output) }
+        write.setOnClickListener {
+            judge.visibility = View.GONE
+            runModel(box.text.toString().trim(), false, status, output) {}
+        }
+        ask.setOnClickListener {
+            judge.visibility = View.GONE
+            runModel(box.text.toString().trim(), true, status, output) { judge.visibility = View.VISIBLE }
+        }
         stop.setOnClickListener { modelRequest++ }
         content.addView(status, margin(0, 0, 0, 6))
         content.addView(download, margin(0, 0, 0, 10))
@@ -734,6 +769,9 @@ class MainActivity : Activity() {
         content.addView(ask, margin(0, 0, 0, 0))
         content.addView(stop, margin(0, 0, 0, 10))
         content.addView(output)
+        content.addView(judge, margin(0, 8, 0, 0))
+        content.addView(tally, margin(0, 8, 0, 0))
+        content.addView(copy, margin(0, 4, 0, 0))
     }
 
     private fun downloadModel(status: TextView) {
@@ -759,7 +797,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun runModel(text: String, question: Boolean, status: TextView, output: TextView) {
+    private fun runModel(text: String, question: Boolean, status: TextView, output: TextView, answered: () -> Unit) {
         if (text.isEmpty() || modelBusy) return
         if (!modelStore.exists()) {
             status.text = "මුලින් model එක download කරන්න."
@@ -768,6 +806,7 @@ class MainActivity : Activity() {
         modelBusy = true
         val request = ++modelRequest
         val loaded = model
+        lastAnswer = null
         status.text = "Model එක ලියනවා..."
         output.text = ""
         Thread {
@@ -777,9 +816,15 @@ class MainActivity : Activity() {
                 runOnUiThread { model = ready }
                 // The question form must match app/qa_data.py.
                 val prompt = if (question) "ප්‍රශ්නය: $text\nපිළිතුර:" else text
-                ready.generate(prompt, 120, if (question) 0f else 0.8f, question) { reply ->
+                val result = ready.generate(prompt, 120, if (question) 0f else 0.8f, question) { reply ->
                     runOnUiThread { output.text = if (question) reply.trim() else text + reply }
                     request == modelRequest
+                }
+                if (question && request == modelRequest) {
+                    runOnUiThread {
+                        lastAnswer = Answer(text, result.trim(), ready.step)
+                        answered()
+                    }
                 }
                 message = "ඉවරයි. පුහුණු පියවර: ${ready.step}"
             } catch (_: Exception) {

@@ -16,6 +16,9 @@ def build(user, output, resume=False):
     script = "".join(line for line in script.splitlines(True) if not line.startswith("from app."))
     champion = json.loads((ROOT / "kaggle/champion.json").read_text(encoding="utf-8"))
     script = script.replace("TUNED = {}", f"TUNED = {champion['settings']!r}", 1)
+    lines = (ROOT / "data/owner_qa.jsonl").read_text(encoding="utf-8").splitlines()
+    pairs = [(row["question"], row["answer"]) for row in map(json.loads, filter(None, lines))]
+    script = script.replace("OWNER_PAIRS = []", f"OWNER_PAIRS = {pairs!r}", 1)
     if resume:
         script = script.replace("EXPECT_CHECKPOINT = False", "EXPECT_CHECKPOINT = True", 1)
     marker = 'if __name__ == "__main__":'
