@@ -1,7 +1,8 @@
 """Train a small Sinhala GPT from scratch on Kaggle, resuming from a checkpoint.
 
 Kaggle accepts a single script, so kaggle/build.py prepends app/tokenizer.py.
-Text comes from Sinhala Wikipedia (CC BY-SA 4.0).
+Text comes from Sinhala Wikipedia, plus Sinhala Wikibooks and Wiktionary
+(all CC BY-SA 4.0, written by their contributors).
 """
 import bz2
 import hashlib
@@ -21,6 +22,9 @@ from app.qa_data import definition_pairs, prompt, review_set, training_text  # r
 from app.reasoning import sit_reasoning_exam, training_examples  # removed by build.py
 
 DUMP_URL = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articles.xml.bz2"
+# Extra human-written text under the same licence. Used for training only.
+EXTRA_DUMPS = {name: f"https://dumps.wikimedia.org/{name}/latest/{name}-latest-pages-articles.xml.bz2"
+               for name in ("siwikibooks", "siwiktionary")}
 EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is attached
 CONFIG = {"layers": 6, "heads": 6, "width": 384, "block": 256}
 MAX_VOCAB = 8000
@@ -71,6 +75,32 @@ def is_validation(page_id):
     return int(hashlib.sha256(page_id.encode()).hexdigest(), 16) % 50 == 0
 
 
+def download(url, path):
+    request = urllib.request.Request(url, headers={"User-Agent": "SL-Sinhala-AI training"})
+    with urllib.request.urlopen(request, timeout=120) as response, open(path, "wb") as output:
+        while chunk := response.read(1 << 20):
+            output.write(chunk)
+
+
+def read_extra(dumps):
+    """Return (texts, characters per source). A source that fails is skipped and reported as None."""
+    texts, characters = [], {}
+    for name, location in dumps.items():
+        try:
+            path = location
+            if location.startswith("https://"):
+                path = f"/tmp/{name}.xml.bz2"
+                download(location, path)
+            found = [text for _, text in read_dump(path)]
+        except (OSError, EOFError, ET.ParseError) as error:
+            print(f"warning: {name} skipped: {error}", flush=True)
+            characters[name] = None
+            continue
+        texts += found
+        characters[name] = sum(map(len, found))
+    return texts, characters
+
+
 def find_checkpoint(input_dir):
     found = sorted(Path(input_dir).rglob("checkpoint.pt")) if Path(input_dir).is_dir() else []
     return found[0] if found else None
@@ -103,16 +133,17 @@ def main():
     dump = os.environ.get("CORPUS_FILE")
     if not dump:
         dump = "/tmp/siwiki.xml.bz2"
-        request = urllib.request.Request(DUMP_URL, headers={"User-Agent": "SL-Sinhala-AI training"})
-        with urllib.request.urlopen(request, timeout=120) as response, open(dump, "wb") as output:
-            while chunk := response.read(1 << 20):
-                output.write(chunk)
+        download(DUMP_URL, dump)
+        extra_dumps = EXTRA_DUMPS
+    else:  # local test runs stay offline
+        extra_dumps = {}
 
     train_texts, validation_texts = [], []
     for page_id, text in read_dump(dump):
         (validation_texts if is_validation(page_id) else train_texts).append(text)
     if not train_texts or not validation_texts:
         raise SystemExit("Not enough text in the corpus.")
+    extra_texts, extra_characters = read_extra(extra_dumps)
 
     if saved:
         tokenizer = SinhalaTokenizer(saved["vocabulary"])
@@ -129,6 +160,8 @@ def main():
         return torch.tensor(ids, dtype=torch.long)
 
     data = {"train": encode(train_texts), "validation": encode(validation_texts)}
+    if extra_texts:
+        data["train"] = torch.cat([data["train"], encode(extra_texts)])
     # About 2% of training is grammar practice; validation stays pure Wikipedia.
     practice = encode(["\n".join(practice_sentences())])
     repeats = len(data["train"]) // (50 * len(practice))
@@ -270,11 +303,14 @@ def main():
                for source, question, article in review_set(learned_pairs, unseen_pairs)]
     metrics = {"step": step, "validation_loss": validation_loss, "perplexity": math.exp(min(validation_loss, 20)),
                "exam": exam, "reasoning": reasoning_exam,
-               "reasoning_unknown": tokenizer.count_unknown_tokens("".join(training_examples(count=200))), "qa_pairs": len(learned_pairs), "answers": answers}
+               "reasoning_unknown": tokenizer.count_unknown_tokens("".join(training_examples(count=200))), "qa_pairs": len(learned_pairs), "extra_characters": extra_characters, "answers": answers}
     (work / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     (work / "sample.txt").write_text(sample, encoding="utf-8")
     (work / "ATTRIBUTION.txt").write_text(
-        "Training text: Sinhala Wikipedia contributors, https://si.wikipedia.org, CC BY-SA 4.0.\n", encoding="utf-8")
+        "Training text, CC BY-SA 4.0:\n"
+        "Sinhala Wikipedia contributors, https://si.wikipedia.org\n"
+        "Sinhala Wikibooks contributors, https://si.wikibooks.org\n"
+        "Sinhala Wiktionary contributors, https://si.wiktionary.org\n", encoding="utf-8")
     print(json.dumps(metrics, ensure_ascii=False), sample, sep="\n")
 
 

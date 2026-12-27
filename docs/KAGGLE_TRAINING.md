@@ -17,7 +17,8 @@ Open the `sl-sinhala-ai-train` notebook on Kaggle: `sample.txt` is generated tex
 checkpoint dataset when the next run starts.
 
 ## Data and rights
-Text comes from Sinhala Wikipedia (CC BY-SA 4.0; keep the attribution if you share the model or data).
+Text comes from Sinhala Wikipedia, Wikibooks and Wiktionary (CC BY-SA 4.0; keep the attribution if you share the model or data).
+`metrics.json` has `extra_characters`: how much text each extra source gave (`null` = the download failed).
 This path does not go through the repository's corpus review workflow. The owner accepts that by
 merging it. The checkpoint dataset and notebook are private.
 

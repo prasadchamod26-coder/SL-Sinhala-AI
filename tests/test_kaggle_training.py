@@ -1,4 +1,5 @@
 import ast
+import bz2
 import importlib.util
 import json
 import tempfile
@@ -24,6 +25,18 @@ class KaggleTrainingTests(unittest.TestCase):
 
     def test_english_lines_are_dropped(self):
         self.assertEqual([], load("train").clean_wikitext("This is a long English sentence that should not be kept."))
+
+    def test_extra_source_that_fails_is_skipped_and_reported(self):
+        page = ("<mediawiki><page><ns>0</ns><id>1</id><revision><text>"
+                + "මෙය සිංහල පොතක ඇති දිගු වාක්‍යයක් වන අතර එය පුහුණුවට භාවිතා කළ හැක."
+                + "</text></revision></page></mediawiki>")
+        with tempfile.TemporaryDirectory() as folder:
+            dump = Path(folder) / "books.xml.bz2"
+            dump.write_bytes(bz2.compress(page.encode("utf-8")))
+            texts, characters = load("train").read_extra(
+                {"books": str(dump), "missing": str(Path(folder) / "none.bz2")})
+        self.assertEqual(1, len(texts))
+        self.assertEqual({"books": len(texts[0]), "missing": None}, characters)
 
     def test_build_makes_one_self_contained_script(self):
         build = load("build").build
