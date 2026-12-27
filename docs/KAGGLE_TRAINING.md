@@ -35,3 +35,8 @@ To get pull requests, enable repository Settings, Actions, General,
 Wikipedia ලිපිවල "X යනු ..." කියන පළමු වාක්‍යයෙන් ප්‍රශ්න-උත්තර යුගල හැදෙනවා (`app/qa_data.py`), training data වලින් උපරිම 5%ක් විදිහට.
 හැම run එකකම `metrics.json` එකේ `answers` යටතේ උත්තර 20ක් එනවා: `learned` = ඉගෙනගත් ලිපිවලින්, `unseen` = දැකලා නැති ලිපිවලින්.
 `article` කියන්නේ Wikipedia වාක්‍යය (CC BY-SA 4.0); `answer` එක model එක ලියපු එක. හරිද කියලා බලන්නේ හිමිකරු.
+
+## තර්ක විභාගය
+
+`app/reasoning.py` එකෙන් එකතු කිරීම, අඩු කිරීම සහ සංසන්දන ප්‍රශ්න පියවර සමඟ හැදෙනවා (training data වලින් උපරිම 5%ක් විතර).
+විභාගයේ ඉලක්කම් යුගල සහ නම් පුහුණුවේ නැහැ. ලකුණු `metrics.json` එකේ `reasoning` යටතේ එනවා; සිංහල විභාග ලකුණුවලට එකතු වෙන්නේ නැහැ.

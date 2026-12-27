@@ -18,6 +18,7 @@ from pathlib import Path
 from app.tokenizer import SinhalaTokenizer, SPECIAL_TOKENS  # removed by build.py
 from app.sinhala_exam import practice_sentences, sit_exam  # removed by build.py
 from app.qa_data import definition_pairs, prompt, review_set, training_text  # removed by build.py
+from app.reasoning import sit_reasoning_exam, training_examples  # removed by build.py
 
 DUMP_URL = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articles.xml.bz2"
 EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is attached
@@ -136,6 +137,9 @@ def main():
     if learned_pairs:
         answers = encode([training_text(learned_pairs)])
         data["train"] = torch.cat([data["train"], answers.repeat(min(5, len(data["train"]) // (20 * len(answers))))])
+    # Step-by-step arithmetic and comparison: at most about 5% of training.
+    reasoning = encode(["".join(training_examples())])
+    data["train"] = torch.cat([data["train"], reasoning[:len(data["train"]) // 20]])
     block, width = config["block"], config["width"]
 
     class Block(nn.Module):
@@ -244,22 +248,24 @@ def main():
 
     exam = sit_exam(loss_of_sentence, validation_texts)
 
-    def answer(question):
-        asked = tokenizer.encode(prompt(question), add_special_tokens=False)[-block:]
+    def generate(text, lines=1):
+        """Greedy continuation of text, ending after this many lines."""
+        asked = tokenizer.encode(text, add_special_tokens=False)[-block:]
         reply = []
         with torch.no_grad():
-            while len(reply) < 120:
+            while len(reply) < 120 and lines:
                 logits = model(torch.tensor([(asked + reply)[-block:]], device=device))[0, -1]
                 logits[:len(SPECIAL_TOKENS)] = float("-inf")
                 reply.append(int(logits.argmax()))
-                if tokenizer.tokens[reply[-1]] == "\n":
-                    break
-        return tokenizer.decode(reply).strip()
+                lines -= tokenizer.tokens[reply[-1]] == "\n"
+        return tokenizer.decode(reply).rstrip()
 
-    answers = [{"source": source, "question": question, "answer": answer(question), "article": article}
+    reasoning_exam = sit_reasoning_exam(lambda text: generate(text, lines=2))
+    answers = [{"source": source, "question": question, "answer": generate(prompt(question)).strip(), "article": article}
                for source, question, article in review_set(learned_pairs, unseen_pairs)]
     metrics = {"step": step, "validation_loss": validation_loss, "perplexity": math.exp(min(validation_loss, 20)),
-               "exam": exam, "qa_pairs": len(learned_pairs), "answers": answers}
+               "exam": exam, "reasoning": reasoning_exam,
+               "reasoning_unknown": tokenizer.count_unknown_tokens("".join(training_examples(count=200))), "qa_pairs": len(learned_pairs), "answers": answers}
     (work / "metrics.json").write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     (work / "sample.txt").write_text(sample, encoding="utf-8")
     (work / "ATTRIBUTION.txt").write_text(
