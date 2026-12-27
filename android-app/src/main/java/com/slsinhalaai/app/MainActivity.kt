@@ -46,6 +46,10 @@ class MainActivity : Activity() {
     private val learningCore by lazy { LearningCore(this) }
     private val coreBrain by lazy { CoreBrain(this) }
     private val localMind by lazy { LocalMind(this) }
+    private val modelStore by lazy { ModelStore(filesDir) }
+    private var model: SinhalaModel? = null
+    private var modelBusy = false
+    private var modelRequest = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -322,6 +326,7 @@ class MainActivity : Activity() {
 
         when (page) {
             "Chat" -> buildChat()
+            "Model" -> buildModelPage()
             "Core" -> buildCoreBrainPage()
             "Research" -> buildInfoPage(
                 "RESEARCH LAB", "පර්යේෂණ හා දැනුම",
@@ -424,7 +429,7 @@ class MainActivity : Activity() {
         content.addView(grid)
         val note = card()
         note.addView(label("HONEST STATUS", 10f, purple, true))
-        note.addView(label("Chat එක දුරකථනයේම ඇති නීති අනුව උත්තර දෙයි; පුහුණු වන model එක තවම App එකට සම්බන්ධ නැහැ. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. Model එක පුහුණු වන්නේ Kaggle හි ය.", 12f, muted, false), margin(0, 7, 0, 0))
+        note.addView(label("Chat එක දුරකථනයේම ඇති නීති අනුව උත්තර දෙයි; පුහුණු වන අපේ model එක My Model පිටුවේ වෙනම අත්හදා බලන්න පුළුවන්. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. Model එක පුහුණු වන්නේ Kaggle හි ය.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(note, margin(0, 4, 0, 0))
     }
 
@@ -697,6 +702,98 @@ class MainActivity : Activity() {
         content.addView(label("LOCAL MIND  ·  ON-DEVICE CORE", 9f, cyan, false), margin(4, 4, 0, 0))
     }
 
+    /** Our own trained model, running on this phone. */
+    private fun buildModelPage() {
+        content.addView(label("OUR OWN MODEL", 10f, cyan, true))
+        content.addView(label("මගේ Model එක", 22f, white, true), margin(0, 5, 0, 6))
+        content.addView(label("මේක මුල සිට පුහුණු වෙන පොඩි model එකක්. වාක්‍ය ලියයි, ඒත් කරුණු බොහෝවිට වැරදියි. " +
+            "Internet ඕන model එක download කරන්න විතරයි. (Wikipedia, CC BY-SA 4.0)", 12f, muted, false), margin(0, 0, 0, 10))
+        val status = label(if (modelStore.exists()) "Model එක phone එකේ තියෙනවා." else "තවම download කරලා නැහැ (21 MB පමණ).", 12f, cyan, false)
+        val download = Button(this).apply { text = if (modelStore.exists()) "අලුත් model එක ගන්න" else "Model එක download කරන්න" }
+        val box = EditText(this).apply {
+            hint = "උදා: ශ්‍රී ලංකාව"
+            textSize = 15f
+            setTextColor(white)
+            setHintTextColor(muted)
+            minLines = 2
+            background = shape(panel2, 14)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        val write = Button(this).apply { text = "දිගටම ලියන්න" }
+        val ask = Button(this).apply { text = "ප්‍රශ්නයක් අහන්න" }
+        val stop = Button(this).apply { text = "නවත්වන්න" }
+        val output = label("", 15f, white, false).apply { setTextIsSelectable(true) }
+        download.setOnClickListener { downloadModel(status) }
+        write.setOnClickListener { runModel(box.text.toString().trim(), false, status, output) }
+        ask.setOnClickListener { runModel(box.text.toString().trim(), true, status, output) }
+        stop.setOnClickListener { modelRequest++ }
+        content.addView(status, margin(0, 0, 0, 6))
+        content.addView(download, margin(0, 0, 0, 10))
+        content.addView(box, margin(0, 0, 0, 8))
+        content.addView(write, margin(0, 0, 0, 0))
+        content.addView(ask, margin(0, 0, 0, 0))
+        content.addView(stop, margin(0, 0, 0, 10))
+        content.addView(output)
+    }
+
+    private fun downloadModel(status: TextView) {
+        if (modelBusy) return
+        modelBusy = true
+        status.text = "Download වෙනවා..."
+        Thread {
+            val message = try {
+                val loaded = modelStore.download { percent -> runOnUiThread { status.text = "Download වෙනවා... $percent%" } }
+                runOnUiThread { model = loaded }
+                "Model එක ලැබුණා. පුහුණු පියවර: ${loaded.step}"
+            } catch (e: IllegalStateException) {
+                e.message ?: "Download අසාර්ථකයි."
+            } catch (_: Exception) {
+                "Download අසාර්ථකයි. Internet බලලා නැවත උත්සාහ කරන්න."
+            } catch (_: OutOfMemoryError) {
+                "Phone එකේ memory මදි."
+            }
+            runOnUiThread {
+                status.text = message
+                modelBusy = false
+            }
+        }.start()
+    }
+
+    private fun runModel(text: String, question: Boolean, status: TextView, output: TextView) {
+        if (text.isEmpty() || modelBusy) return
+        if (!modelStore.exists()) {
+            status.text = "මුලින් model එක download කරන්න."
+            return
+        }
+        modelBusy = true
+        val request = ++modelRequest
+        val loaded = model
+        status.text = "Model එක ලියනවා..."
+        output.text = ""
+        Thread {
+            var message: String
+            try {
+                val ready = loaded ?: modelStore.load()
+                runOnUiThread { model = ready }
+                // The question form must match app/qa_data.py.
+                val prompt = if (question) "ප්‍රශ්නය: $text\nපිළිතුර:" else text
+                ready.generate(prompt, 120, if (question) 0f else 0.8f, question) { reply ->
+                    runOnUiThread { output.text = if (question) reply.trim() else text + reply }
+                    request == modelRequest
+                }
+                message = "ඉවරයි. පුහුණු පියවර: ${ready.step}"
+            } catch (_: Exception) {
+                message = "Model එක දුවවන්න බැරි වුණා. නැවත download කරන්න."
+            } catch (_: OutOfMemoryError) {
+                message = "Phone එකේ memory මදි."
+            }
+            runOnUiThread {
+                status.text = message
+                modelBusy = false
+            }
+        }.start()
+    }
+
     private fun sendMessage() {
         val message = input.text.toString().trim()
         if (message.isEmpty()) return
@@ -849,13 +946,14 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(8), 0, dp(4))
         }
-        val pages = listOf("Dashboard", "Chat", "Core", "Evolution", "Research", "Skills", "Memory", "Revenue", "Security")
+        val pages = listOf("Dashboard", "Chat", "Model", "Core", "Evolution", "Research", "Skills", "Memory", "Revenue", "Security")
         pages.forEach { page ->
             val active = page == selected
             val button = TextView(this).apply {
                 text = when (page) {
                     "Dashboard" -> "⌂  Home"
                     "Chat" -> "◉  Chat"
+                    "Model" -> "✦  My Model"
                     "Core" -> "◈  Core Brain"
                     "Evolution" -> "↗  Evolution"
                     "Research" -> "⌕  Research"

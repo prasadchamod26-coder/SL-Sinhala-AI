@@ -20,6 +20,11 @@ if grep -qi "^$kernel," <<<"$mine"; then
   if [[ -f "$work/output/metrics.json" && -n "${STATUS_FILE:-}" ]]; then
     cp "$work/output/metrics.json" "$STATUS_FILE"
   fi
+  if [[ -f "$work/output/checkpoint.pt" && -n "${MODEL_FILE:-}" ]]; then
+    # A failed export must not stop training.
+    python tools/export_model.py "$work/output/checkpoint.pt" "$MODEL_FILE" \
+      || { echo "::warning::Model export failed"; rm -f "$MODEL_FILE"; }
+  fi
 fi
 
 found="$(kaggle datasets list --mine --search sl-sinhala-ai-checkpoint --csv)"
