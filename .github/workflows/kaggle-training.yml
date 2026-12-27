@@ -86,5 +86,5 @@ jobs:
           gh release view model -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create model -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
               --title "SL Sinhala AI model" \
-              --notes "Latest weights of our own model. Trained on Sinhala Wikipedia (CC BY-SA 4.0); shared under the same licence."
+              --notes "Latest weights of our own model. Trained on Sinhala Wikipedia, Wikibooks and Wiktionary by their contributors (CC BY-SA 4.0); shared under the same licence."
           gh release upload model "$file" -R "$GITHUB_REPOSITORY" --clobber
