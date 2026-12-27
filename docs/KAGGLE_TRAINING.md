@@ -40,3 +40,8 @@ Wikipedia ලිපිවල "X යනු ..." කියන පළමු වා�
 
 `app/reasoning.py` එකෙන් එකතු කිරීම, අඩු කිරීම සහ සංසන්දන ප්‍රශ්න පියවර සමඟ හැදෙනවා (training data වලින් උපරිම 5%ක් විතර).
 විභාගයේ ඉලක්කම් යුගල සහ නම් පුහුණුවේ නැහැ. ලකුණු `metrics.json` එකේ `reasoning` යටතේ එනවා; සිංහල විභාග ලකුණුවලට එකතු වෙන්නේ නැහැ.
+
+## App එකේ model එක
+
+හැම run එකකම කලින් run එකේ checkpoint එක `tools/export_model.py` මගින් `sinhala-model.slm` (21 MB පමණ) බවට හැරිලා `model` කියන GitHub prerelease එකට යනවා.
+App එකේ **My Model** පිටුවෙන් download කරලා phone එකේම දුවවන්න පුළුවන් (`SinhalaModel.kt`). Weights public වෙනවා, CC BY-SA 4.0 යටතේ.

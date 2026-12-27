@@ -34,8 +34,10 @@ jobs:
         if: env.KAGGLE_USERNAME != '' && env.KAGGLE_API_TOKEN != ''
         env:
           STATUS_FILE: ${{ runner.temp }}/metrics.json
+          MODEL_FILE: ${{ runner.temp }}/sinhala-model.slm
         run: |
-          pip install 'kaggle==2.2.6'
+          pip install 'kaggle==2.2.6' numpy
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
           ./kaggle/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
@@ -43,6 +45,13 @@ jobs:
           name: metrics
           path: ${{ runner.temp }}/metrics.json
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: model
+          path: ${{ runner.temp }}/sinhala-model.slm
+          if-no-files-found: ignore
+          retention-days: 1
 
   # Separate job: only this one may write, and it never sees the Kaggle token.
   publish:
@@ -53,7 +62,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: metrics
+          pattern: '{metrics,model}'
           path: ${{ runner.temp }}/in
           merge-multiple: true
       - env:
@@ -67,3 +76,15 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add status.json && git commit -qm 'Update training status'
           git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" status
+      # A prerelease, so that the app's update check never mistakes it for a new APK.
+      - name: Publish the model for the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="$RUNNER_TEMP/in/sinhala-model.slm"
+          [ -f "$file" ] || exit 0
+          gh release view model -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create model -R "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "SL Sinhala AI model" \
+              --notes "Latest weights of our own model. Trained on Sinhala Wikipedia (CC BY-SA 4.0); shared under the same licence."
+          gh release upload model "$file" -R "$GITHUB_REPOSITORY" --clobber
