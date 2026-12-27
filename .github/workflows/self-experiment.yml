@@ -1,0 +1,100 @@
+name: Self experiment
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 20 * * *'  # 02:00 Sri Lanka time
+
+permissions:
+  contents: read
+
+concurrency:
+  group: self-experiment
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      trials: ${{ steps.propose.outputs.trials }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: propose
+        run: echo "trials=$(python3 kaggle/experiment.py propose "$GITHUB_RUN_NUMBER")" >> "$GITHUB_OUTPUT"
+      - name: Download Sinhala Wikipedia once for all trials
+        run: curl -fsSL -A 'SL-Sinhala-AI training' -o siwiki.xml.bz2 https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articles.xml.bz2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus
+          path: siwiki.xml.bz2
+          retention-days: 1
+
+  trial:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        trial: ${{ fromJSON(needs.prepare.outputs.trials) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy torch --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: corpus
+      - name: Train and measure
+        env:
+          ALLOW_CPU: '1'
+          MAX_HOURS: '1'
+          MAX_STEPS: '600'
+          BATCH: '16'
+          LR: ${{ matrix.trial.lr }}
+          WEIGHT_DECAY: ${{ matrix.trial.weight_decay }}
+          CORPUS_FILE: ${{ github.workspace }}/siwiki.xml.bz2
+          WORK_DIR: ${{ runner.temp }}/work
+          INPUT_DIR: ${{ runner.temp }}/none
+          TRIAL: ${{ toJSON(matrix.trial) }}
+        run: |
+          python kaggle/build.py test "$RUNNER_TEMP/kernel"
+          python -u "$RUNNER_TEMP/kernel/train.py"
+          python -c 'import json,os; w=os.environ["WORK_DIR"]; r=json.loads(os.environ["TRIAL"]); r.update(json.load(open(w+"/metrics.json"))); json.dump(r, open(w+"/result.json","w"))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result-${{ matrix.trial.name }}
+          path: ${{ runner.temp }}/work/result.json
+
+  decide:
+    needs: trial
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: result-*
+          path: ${{ runner.temp }}/results
+      - name: Keep the best and ask the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 kaggle/experiment.py decide "$RUNNER_TEMP/results" | tee -a "$GITHUB_STEP_SUMMARY"
+          code=${PIPESTATUS[0]}
+          set -e
+          if [ "$code" = 3 ]; then exit 0; fi
+          [ "$code" = 0 ]
+          branch="experiment/run-$GITHUB_RUN_NUMBER"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git commit -m "Update champion training settings (run $GITHUB_RUN_NUMBER)" kaggle/champion.json
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Better training settings found (run $GITHUB_RUN_NUMBER)" \
+            --body "A short trial beat the current settings. Results are in the run summary. Merge to use them." \
+            || echo "::warning::Branch $branch was pushed. Enable 'Allow GitHub Actions to create and approve pull requests' to get PRs."

@@ -85,7 +85,7 @@ class LearningCore(context: Context) {
                     .put("created_at", item.optLong("created_at")))
             lines.add(row.toString())
         }
-        return lines.joinToString("\\n")
+        return lines.joinToString("\n")
     }
 
 
@@ -116,7 +116,7 @@ class LearningCore(context: Context) {
 
     private fun tokenize(text: String): List<String> =
         text.lowercase()
-            .replace(Regex("[^\\p{L}\\p{N}\\s]"), " ")
+            .replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s\\u200C\\u200D]"), " ")
             .split(Regex("\\s+"))
             .filter { it.length > 1 }
 

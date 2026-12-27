@@ -54,8 +54,115 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility = 0
         showPage("Dashboard")
         checkForAppUpdate()
+        checkForAiRequests()
     }
 
+
+    /** Shows the AI's open requests; the owner decides whether to merge. */
+    private fun checkForAiRequests() {
+        val repo = "prasadchamod26-coder/SL-Sinhala-AI"
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://api.github.com/repos/$repo/pulls?state=open&per_page=50").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("User-Agent", "SL-Sinhala-AI-Android")
+                }
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return@Thread
+                val pulls = org.json.JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
+                // Only requests made by this repository's own workflow; anyone can open a PR on a public repo.
+                val requests = (0 until pulls.length()).map { pulls.getJSONObject(it) }.filter {
+                    it.optJSONObject("user")?.optString("login") == "github-actions[bot]" &&
+                        it.optJSONObject("head")?.optJSONObject("repo")?.optString("full_name") == repo
+                }
+                val newest = requests.firstOrNull() ?: return@Thread
+                val number = newest.optInt("number")
+                val sha = newest.getJSONObject("head").getString("sha")
+                val url = "https://github.com/$repo/pull/$number"
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    AlertDialog.Builder(this)
+                        .setTitle("AI එකෙන් request එකක් (${requests.size})")
+                        .setMessage("${newest.optString("title")}\n\nවෙනස බලලා, කැමති නම් Merge කරන්න.")
+                        .setNegativeButton("පසුව", null)
+                        .setNeutralButton("බලන්න") { _, _ -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        .setPositiveButton("Merge") { _, _ -> approveRequest(repo, number, sha) }
+                        .show()
+                }
+            } catch (_: Exception) {
+                // Offline or rate limited: try again the next time the app opens.
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
+    }
+
+    private fun approveRequest(repo: String, number: Int, sha: String) {
+        val store = TokenStore(this)
+        val saved = store.load()
+        if (saved != null) {
+            mergeRequest(repo, number, sha, saved)
+            return
+        }
+        val field = EditText(this).apply {
+            hint = "github_pat_..."
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        AlertDialog.Builder(this)
+            .setTitle("GitHub token එක දාන්න")
+            .setMessage("මේ repo එකට විතරක් හදපු fine-grained token එකක් දාන්න. එය මේ phone එකේ encrypt කර තබයි.")
+            .setView(field)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save & Merge") { _, _ ->
+                val token = field.text.toString().trim()
+                if (token.startsWith("github_pat_")) {
+                    store.save(token)
+                    mergeRequest(repo, number, sha, token)
+                } else {
+                    Toast.makeText(this, "Fine-grained token එකක් (github_pat_) අවශ්‍යයි.", Toast.LENGTH_LONG).show()
+                }
+            }
+            .show()
+    }
+
+    /** Merges exactly the commit that was shown; GitHub refuses if the request changed since. */
+    private fun mergeRequest(repo: String, number: Int, sha: String, token: String) {
+        Thread {
+            var connection: HttpURLConnection? = null
+            val message = try {
+                connection = (URL("https://api.github.com/repos/$repo/pulls/$number/merge").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PUT"
+                    doOutput = true
+                    connectTimeout = 12000
+                    readTimeout = 20000
+                    setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("User-Agent", "SL-Sinhala-AI-Android")
+                }
+                val body = JSONObject().put("sha", sha).put("merge_method", "squash").toString()
+                connection.outputStream.use { it.write(body.toByteArray()) }
+                when (val code = connection.responseCode) {
+                    200 -> "Merge කළා."
+                    401 -> {
+                        TokenStore(this).clear()
+                        "Token එක වැරදියි හෝ කල් ඉකුත් වෙලා. නැවත දාන්න."
+                    }
+                    403, 404 -> {
+                        TokenStore(this).clear()
+                        "Token එකට අවසර නැහැ. Permissions බලා නැවත දාන්න."
+                    }
+                    else -> "Merge කරන්න බැරි වුණා (error $code)."
+                }
+            } catch (_: Exception) {
+                "Internet සම්බන්ධතාවය පරීක්ෂා කරන්න."
+            } finally {
+                connection?.disconnect()
+            }
+            runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
+        }.start()
+    }
 
     private fun checkForAppUpdate(showNoUpdate: Boolean = false) {
         Thread {
@@ -183,13 +290,19 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(14), dp(18), dp(8))
             // Keep the bottom navigation above Android's system navigation bar.
             setOnApplyWindowInsetsListener { view, insets ->
-                val bottomInset = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    insets.getInsets(WindowInsets.Type.systemBars()).bottom
+                val topInset: Int
+                val bottomInset: Int
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val bars = insets.getInsets(WindowInsets.Type.systemBars())
+                    topInset = bars.top
+                    bottomInset = bars.bottom
                 } else {
                     @Suppress("DEPRECATION")
-                    insets.systemWindowInsetBottom
+                    topInset = insets.systemWindowInsetTop
+                    @Suppress("DEPRECATION")
+                    bottomInset = insets.systemWindowInsetBottom
                 }
-                view.setPadding(dp(18), dp(14), dp(18), dp(8) + bottomInset)
+                view.setPadding(dp(18), dp(14) + topInset, dp(18), dp(8) + bottomInset)
                 insets
             }
         }
@@ -260,7 +373,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), 0, 0, 0)
         }
         labels.addView(label("SL SINHALA AI", 17f, white, true))
-        labels.addView(label("INTELLIGENCE SYSTEM  •  v0.2.0", 9f, muted, true))
+        labels.addView(label("INTELLIGENCE SYSTEM  •  v${packageManager.getPackageInfo(packageName, 0).versionName}", 9f, muted, true))
         box.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val status = TextView(this).apply {
             text = "● SEED"
@@ -282,7 +395,7 @@ class MainActivity : Activity() {
         val hero = card()
         hero.addView(label("SYSTEM STATUS  /  SEED v0.1", 10f, cyan, true))
         hero.addView(label("Foundation is ready.", 21f, white, true), margin(0, 9, 0, 4))
-        hero.addView(label("Live AI connected • Local Learning Core initialized", 12f, muted, false))
+        hero.addView(label("Local rule-based chat • Local Learning Core initialized", 12f, muted, false))
         val progress = View(this).apply {
             background = shape(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(cyan, purple), 8)
         }
@@ -290,9 +403,11 @@ class MainActivity : Activity() {
         hero.addView(label("NEXT MILESTONE  ·  Build and validate our own Sinhala model", 10f, muted, true), margin(0, 10, 0, 0))
         content.addView(hero, margin(0, 0, 0, 14))
 
+        content.addView(trainingCard(), margin(0, 0, 0, 14))
+
         content.addView(label("SYSTEM MODULES", 11f, muted, true), margin(0, 0, 0, 9))
         val modules = listOf(
-            ModuleItem("01", "AI CHAT", "Live model connected", cyan),
+            ModuleItem("01", "AI CHAT", "Local rule-based replies", cyan),
             ModuleItem("02", "RESEARCH", "Planned module", purple),
             ModuleItem("03", "SKILLS", "Planned module", cyan),
             ModuleItem("04", "MEMORY", "Local chat history active", purple),
@@ -309,8 +424,40 @@ class MainActivity : Activity() {
         content.addView(grid)
         val note = card()
         note.addView(label("HONEST STATUS", 10f, purple, true))
-        note.addView(label("සජීවී Chat එක Cloudflare AI භාවිතා කරයි. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. තවම Model weights පුහුණු කරන්නේ නැහැ.", 12f, muted, false), margin(0, 7, 0, 0))
+        note.addView(label("Chat එක දුරකථනයේම ඇති නීති අනුව උත්තර දෙයි; පුහුණු වන model එක තවම App එකට සම්බන්ධ නැහැ. Learning Core එක මිනිස් ප්‍රතිචාර සහ නිවැරදි කිරීම් දුරකථනයේ සුරකියි. Model එක පුහුණු වන්නේ Kaggle හි ය.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(note, margin(0, 4, 0, 0))
+    }
+
+    /** Public, read-only training status written to the repository's "status" branch. */
+    private fun trainingCard(): View {
+        val c = card()
+        c.addView(label("MODEL TRAINING", 10f, cyan, true))
+        val text = label("Loading...", 12f, white, false)
+        c.addView(text, margin(0, 7, 0, 0))
+        Thread {
+            var connection: HttpURLConnection? = null
+            val message = try {
+                connection = (URL("https://raw.githubusercontent.com/prasadchamod26-coder/SL-Sinhala-AI/status/status.json").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 12000
+                    readTimeout = 12000
+                }
+                if (connection.responseCode == HttpURLConnection.HTTP_OK) {
+                    val status = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val exam = status.optJSONObject("exam")
+                    "Steps: ${status.optInt("step")}\nValidation loss: ${"%.3f".format(status.optDouble("validation_loss"))}\n" +
+                        "විභාග ලකුණු: ${exam?.let { "${it.optDouble("marks_percent")}%" } ?: "තවම නැහැ"}\n" +
+                        "Updated: ${status.optString("updated")}"
+                } else {
+                    "තවම ප්‍රතිඵල නැහැ. ඊළඟ training run එකෙන් පසු පෙනේවි."
+                }
+            } catch (_: Exception) {
+                "Internet සම්බන්ධතාවය පරීක්ෂා කරන්න."
+            } finally {
+                connection?.disconnect()
+            }
+            runOnUiThread { text.text = message }
+        }.start()
+        return c
     }
 
     private fun moduleCard(item: ModuleItem): View {
@@ -322,7 +469,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildCoreBrainPage() {
-        content.addView(label("LOCAL AUTONOMOUS FOUNDATION  /  v0.4.0", 10f, cyan, true))
+        content.addView(label("LOCAL AUTONOMOUS FOUNDATION  /  v${packageManager.getPackageInfo(packageName, 0).versionName}", 10f, cyan, true))
         content.addView(label("Core Brain", 23f, white, true), margin(0, 5, 0, 5))
         content.addView(label("ප්‍රධාන ඉලක්කය තේරුම්ගෙන, කාර්යයන් සැලසුම් කර, ප්‍රගතිය සුරකින මූලික පද්ධතිය.", 13f, muted, false), margin(0, 0, 0, 14))
 
