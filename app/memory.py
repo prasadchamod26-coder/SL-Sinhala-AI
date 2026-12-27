@@ -4,12 +4,19 @@ Only local SQLite is used. No hosted model or external inference is called.
 """
 import json
 import sqlite3
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat()
+
+
+# Words too common to show that two sentences are about the same thing.
+STOP_WORDS = frozenset(
+    "මම මට මගේ අපි අපේ ඔබ ඔබේ ඔබගේ ඔයා ඔයාගේ එය එක ඒ මේ මෙම ඔය ගැන සහ හා හෝ නම් කුමක් කුමක්ද මොකක් මොකක්ද "
+    "මොනවා මොනවද කවුද කොහෙද කොහොමද ඇයි කියන්න the is are my your what and or of to in about".split())
 
 
 class Memory:
@@ -83,6 +90,52 @@ class Memory:
                 (limit,),
             ).fetchall()
         return [dict(row) for row in rows]
+
+
+    @staticmethod
+    def _search_terms(value: str) -> set[str]:
+        """Tokenize Unicode words without external NLP dependencies."""
+        terms = set()
+        current = []
+        for char in unicodedata.normalize("NFC", value).lower() + " ":
+            # Sinhala conjuncts such as ශ්‍රී contain a zero width joiner; it is part of the word.
+            if unicodedata.category(char)[0] in {"L", "N", "M"} or char in "\u200c\u200d":
+                current.append(char)
+            elif current:
+                token = "".join(current)
+                if len(token) > 1 and token not in STOP_WORDS:
+                    terms.add(token)
+                current = []
+        return terms
+
+    def search_memories(self, query: str, limit: int = 5):
+        """Return recent memories ranked by transparent Unicode token overlap."""
+        if not isinstance(query, str):
+            raise TypeError("query must be a string")
+        query_terms = self._search_terms(query)
+        if not query_terms:
+            return []
+        limit = max(1, min(int(limit), 20))
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT id, category, content, created_at FROM memories ORDER BY id DESC LIMIT 1000"
+            ).fetchall()
+        ranked = []
+        normalized_query = " ".join(query.lower().split())
+        for row in rows:
+            item = dict(row)
+            memory_terms = self._search_terms(item["content"])
+            overlap = query_terms.intersection(memory_terms)
+            if not overlap:
+                continue
+            score = len(overlap) / len(query_terms)
+            if normalized_query and normalized_query in item["content"].lower():
+                score += 1.0
+            if score >= 0.25:
+                item["relevance"] = round(score, 4)
+                ranked.append(item)
+        ranked.sort(key=lambda item: (item["relevance"], item["id"]), reverse=True)
+        return ranked[:limit]
 
     def create_goal(self, title: str, description: str):
         now = utc_now()
