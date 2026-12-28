@@ -560,7 +560,7 @@ class MainActivity : Activity() {
 
         val boundary = card()
         boundary.addView(label("HONEST CAPABILITY BOUNDARY", 10f, purple, true))
-        boundary.addView(label("මෙම අදියරේ Local Mind එක දුරකථනය තුළම ක්‍රියාත්මක වන නීති-පදනම් තර්කනය සහ මිනිසා අනුමත කළ මතක උදාහරණ සෙවීම භාවිතා කරයි. අපේම පුහුණු කරන model එක "My Model" පිටුවේ ඇත; එය තවම පර්යේෂණ මට්ටමේ වන අතර කරුණු බොහෝ විට වැරදියි. මේ පිටුව එය භාවිතා නොකරයි. බාහිර AI සේවාවක් භාවිතා නොකරයි.", 12f, muted, false), margin(0, 7, 0, 0))
+        boundary.addView(label("මෙම අදියරේ Local Mind එක දුරකථනය තුළම ක්‍රියාත්මක වන නීති-පදනම් තර්කනය සහ මිනිසා අනුමත කළ මතක උදාහරණ සෙවීම භාවිතා කරයි. අපේම පුහුණු කරන model එක \"My Model\" පිටුවේ ඇත; එය තවම පර්යේෂණ මට්ටමේ වන අතර කරුණු බොහෝ විට වැරදියි. මේ පිටුව එය භාවිතා නොකරයි. බාහිර AI සේවාවක් භාවිතා නොකරයි.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(boundary, margin(0, 4, 0, 12))
     }
 
