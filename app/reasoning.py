@@ -8,12 +8,24 @@ import random
 KINDS = ("add", "subtract", "compare")
 TRAIN_NAMES = ["කමල්", "නිමල්", "සුනිල්", "අමාලි", "නදීශා", "රවී", "මාලා", "සමන්"]
 EXAM_NAMES = ["පියල්", "දිලානි", "චමිඳු", "හිරුණි"]
+# Comparison answers are a name copied from the question. With only a few names the model
+# can memorise them instead of learning to copy, so training also uses many made-up ones.
+NAME_STARTS = ["ක", "නි", "සු", "අ", "ර", "මා", "ස", "පි", "දි", "ච", "හි", "තා", "ග", "ල", "ජ", "වි"]
+NAME_MIDDLES = ["", "ම", "ලා", "රු", "මි", "නී", "දී", "ස"]
+NAME_ENDS = ["ල්", "න්", "නි", "ණි", "ඳු", "ර", "ලි", "කා", "ත්", "ය"]
 ITEMS = ["අඹ", "පොත්", "පැන්සල්", "මල්", "බෝල", "කෙසෙල් ගෙඩි"]
 
 
 def held_out(a, b):
     """Number pairs kept for the exam, in either order."""
     return (a + b) % 7 == 0
+
+
+def copy_names(count=600, seed=3):
+    """Real and made-up names for training. None of them is an exam name."""
+    every = [start + middle + end for start in NAME_STARTS for middle in NAME_MIDDLES for end in NAME_ENDS]
+    made_up = [name for name in every if name not in EXAM_NAMES and name not in TRAIN_NAMES]
+    return TRAIN_NAMES + random.Random(seed).sample(made_up, count)
 
 
 def example(kind, a, b, names, item):
@@ -44,7 +56,7 @@ def _problems(seed, count, names, for_exam):
 
 
 def training_examples(count=12000, seed=1):
-    examples = [prompt + solution for _, (prompt, solution, _) in _problems(seed, count, TRAIN_NAMES, False)]
+    examples = [prompt + solution for _, (prompt, solution, _) in _problems(seed, count, copy_names(), False)]
     random.Random(seed).shuffle(examples)
     return examples
 
