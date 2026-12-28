@@ -486,7 +486,7 @@ class MainActivity : Activity() {
         val mission = card()
         mission.addView(label("PERMANENT MISSION", 10f, cyan, true))
         mission.addView(label("Build a sustainable, human-owned business powered by an increasingly capable AI system.", 15f, white, true), margin(0, 7, 0, 7))
-        mission.addView(label("10-year net-worth target: \$1,000,000 USD", 14f, cyan, true))
+        mission.addView(label("10-year net-worth target: \$100,000 USD", 14f, cyan, true))
         mission.addView(label("First verified revenue target: within 12 months", 12f, muted, false), margin(0, 4, 0, 0))
         mission.addView(label("Ownership: Human-owned legal business", 12f, muted, false), margin(0, 4, 0, 0))
         content.addView(mission, margin(0, 0, 0, 12))
@@ -509,8 +509,8 @@ class MainActivity : Activity() {
         content.addView(nextCard, margin(0, 0, 0, 12))
 
         val plannerCard = card()
-        plannerCard.addView(label("AI AUTONOMOUS PLANNER", 10f, cyan, true))
-        plannerCard.addView(label("මෙහෙවර අනුව ඊළඟ සංවර්ධන කාර්යයන් AI Model එකෙන්ම යෝජනා කරවා මෙහි සුරකින්න.", 12f, muted, false), margin(0, 6, 0, 8))
+        plannerCard.addView(label("NEXT TASKS", 10f, cyan, true))
+        plannerCard.addView(label("ඉවර නොවූ කාර්යයන් ප්‍රමුඛතා පිළිවෙළට පෙන්වයි. මෙය කලින් ලියා ඇති ලැයිස්තුවකි; AI model එකක් හිතා හදන්නක් නොවේ.", 12f, muted, false), margin(0, 6, 0, 8))
         val generatePlanButton = Button(this).apply {
             text = "Run local planning cycle"
             isAllCaps = false
@@ -560,20 +560,20 @@ class MainActivity : Activity() {
 
         val boundary = card()
         boundary.addView(label("HONEST CAPABILITY BOUNDARY", 10f, purple, true))
-        boundary.addView(label("මෙම අදියරේ Local Mind එක දුරකථනය තුළම ක්‍රියාත්මක වන නීති-පදනම් තර්කනය සහ මිනිසා අනුමත කළ මතක උදාහරණ සෙවීම භාවිතා කරයි. මෙය තවම පුහුණු කළ generative Sinhala language model එකක් නොවේ. බාහිර AI සේවාවක් භාවිතා නොකරයි.", 12f, muted, false), margin(0, 7, 0, 0))
+        boundary.addView(label("මෙම අදියරේ Local Mind එක දුරකථනය තුළම ක්‍රියාත්මක වන නීති-පදනම් තර්කනය සහ මිනිසා අනුමත කළ මතක උදාහරණ සෙවීම භාවිතා කරයි. අපේම පුහුණු කරන model එක \"My Model\" පිටුවේ ඇත; එය තවම පර්යේෂණ මට්ටමේ වන අතර කරුණු බොහෝ විට වැරදියි. මේ පිටුව එය භාවිතා නොකරයි. බාහිර AI සේවාවක් භාවිතා නොකරයි.", 12f, muted, false), margin(0, 7, 0, 0))
         content.addView(boundary, margin(0, 4, 0, 12))
     }
 
     private fun generateAgentPlan() {
-        Toast.makeText(this, "AI එක මෙහෙවර විශ්ලේෂණය කර සැලැස්මක් සකස් කරයි...", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "ලැයිස්තුව සකස් කරයි...", Toast.LENGTH_LONG).show()
         localMind.generateMissionPlan { result ->
             runOnUiThread {
                 result.onSuccess {
-                    Toast.makeText(this, "AI සැලැස්ම සකස් කර දුරකථනයේ සුරැකුවා.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "ලැයිස්තුව දුරකථනයේ සුරැකුවා.", Toast.LENGTH_LONG).show()
                     showPage("Core")
                 }.onFailure { error ->
                     AlertDialog.Builder(this)
-                        .setTitle("AI සැලැස්ම සකස් කළ නොහැක")
+                        .setTitle("ලැයිස්තුව සකස් කළ නොහැක")
                         .setMessage(error.message ?: "නැවත උත්සාහ කරන්න.")
                         .setPositiveButton("හරි", null)
                         .show()
