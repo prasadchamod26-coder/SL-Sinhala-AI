@@ -1,4 +1,7 @@
 {
-  "settings": {"lr": 0.0003, "weight_decay": 0.1},
-  "validation_loss": null
+  "settings": {
+    "lr": 0.0003,
+    "weight_decay": 0.01
+  },
+  "validation_loss": 3.3272289180755616
 }
