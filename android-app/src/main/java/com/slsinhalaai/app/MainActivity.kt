@@ -713,7 +713,7 @@ class MainActivity : Activity() {
         content.addView(label("මගේ Model එක", 22f, white, true), margin(0, 5, 0, 6))
         content.addView(label("මේක මුල සිට පුහුණු වෙන පොඩි model එකක්. වාක්‍ය ලියයි, ඒත් කරුණු බොහෝවිට වැරදියි. " +
             "Internet ඕන model එක download කරන්න විතරයි. (Wikipedia, Wikibooks, Wiktionary; CC BY-SA 4.0)", 12f, muted, false), margin(0, 0, 0, 10))
-        val status = label(if (modelStore.exists()) "Model එක phone එකේ තියෙනවා." else "තවම download කරලා නැහැ (28 MB පමණ).", 12f, cyan, false)
+        val status = label(if (modelStore.exists()) "Model එක phone එකේ තියෙනවා." else "තවම download කරලා නැහැ (60 MB දක්වා).", 12f, cyan, false)
         val download = Button(this).apply { text = if (modelStore.exists()) "අලුත් model එක ගන්න" else "Model එක download කරන්න" }
         val box = EditText(this).apply {
             hint = "උදා: ශ්‍රී ලංකාව"
@@ -780,6 +780,7 @@ class MainActivity : Activity() {
         status.text = "Download වෙනවා..."
         Thread {
             val message = try {
+                runOnUiThread { model = null } // two models at once may not fit in memory
                 val loaded = modelStore.download { percent -> runOnUiThread { status.text = "Download වෙනවා... $percent%" } }
                 runOnUiThread { model = loaded }
                 "Model එක ලැබුණා. පුහුණු පියවර: ${loaded.step}"

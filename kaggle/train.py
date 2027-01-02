@@ -26,7 +26,7 @@ DUMP_URL = "https://dumps.wikimedia.org/siwiki/latest/siwiki-latest-pages-articl
 EXTRA_DUMPS = {name: f"https://dumps.wikimedia.org/{name}/latest/{name}-latest-pages-articles.xml.bz2"
                for name in ("siwikibooks", "siwiktionary")}
 EXPECT_CHECKPOINT = False  # set to True by the workflow when a checkpoint is attached
-CONFIG = {"layers": 6, "heads": 6, "width": 384, "block": 256}
+CONFIG = {"layers": 8, "heads": 8, "width": 512, "block": 256}  # about 29M parameters
 MAX_VOCAB = 8000
 TUNED = {}  # filled from kaggle/champion.json by build.py
 OWNER_PAIRS = []  # filled from data/owner_qa.jsonl by build.py

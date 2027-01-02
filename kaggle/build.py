@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KERNEL, DATASET = "sl-sinhala-ai-train", "sl-sinhala-ai-checkpoint"
+# "-v2" is the bigger model; the first model's notebook and checkpoint are left as they are.
+KERNEL, DATASET = "sl-sinhala-ai-train-v2", "sl-sinhala-ai-checkpoint-v2"
 
 
 def build(user, output, resume=False):
