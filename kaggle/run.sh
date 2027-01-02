@@ -2,8 +2,8 @@
 # Keep the latest checkpoint in a private Kaggle dataset, then start the next run.
 set -euo pipefail
 : "${KAGGLE_USERNAME:?}" "${KAGGLE_API_TOKEN:?}"
-kernel="$KAGGLE_USERNAME/sl-sinhala-ai-train"
-dataset="$KAGGLE_USERNAME/sl-sinhala-ai-checkpoint"
+kernel="$KAGGLE_USERNAME/sl-sinhala-ai-train-v2"
+dataset="$KAGGLE_USERNAME/sl-sinhala-ai-checkpoint-v2"
 work="$(mktemp -d)"
 
 # Fail here on a bad token, so that it is never mistaken for a first run.
@@ -20,21 +20,23 @@ if grep -qi "^$kernel," <<<"$mine"; then
   if [[ -f "$work/output/metrics.json" && -n "${STATUS_FILE:-}" ]]; then
     cp "$work/output/metrics.json" "$STATUS_FILE"
   fi
-  if [[ -f "$work/output/checkpoint.pt" && -n "${MODEL_FILE:-}" ]]; then
+  # The app keeps the model it has until this one passes the release gate.
+  if [[ -f "$work/output/checkpoint.pt" && -n "${MODEL_FILE:-}" ]] \
+      && python tools/release_gate.py "$work/output/metrics.json"; then
     # A failed export must not stop training.
     python tools/export_model.py "$work/output/checkpoint.pt" "$MODEL_FILE" \
       || { echo "::warning::Model export failed"; rm -f "$MODEL_FILE"; }
   fi
 fi
 
-found="$(kaggle datasets list --mine --search sl-sinhala-ai-checkpoint --csv)"
+found="$(kaggle datasets list --mine --search sl-sinhala-ai-checkpoint-v2 --csv)"
 has_dataset=false
 if grep -qi "^$dataset," <<<"$found"; then has_dataset=true; fi
 
 if [[ -f "$work/output/checkpoint.pt" ]]; then
   mkdir "$work/dataset"
   cp "$work/output/checkpoint.pt" "$work/dataset/"
-  printf '{"title":"sl-sinhala-ai-checkpoint","id":"%s","licenses":[{"name":"CC-BY-SA-4.0"}]}\n' \
+  printf '{"title":"sl-sinhala-ai-checkpoint-v2","id":"%s","licenses":[{"name":"CC-BY-SA-4.0"}]}\n' \
     "$dataset" > "$work/dataset/dataset-metadata.json"
   if $has_dataset; then
     kaggle datasets version -p "$work/dataset" -m "checkpoint"

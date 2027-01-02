@@ -38,6 +38,15 @@ class KaggleTrainingTests(unittest.TestCase):
         self.assertEqual(1, len(texts))
         self.assertEqual({"books": len(texts[0]), "missing": None}, characters)
 
+    def test_only_a_model_at_least_as_good_is_released(self):
+        spec = importlib.util.spec_from_file_location("release_gate", ROOT / "tools" / "release_gate.py")
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+        good = {"validation_loss": 1.6, "exam": {"marks_percent": 85}, "reasoning": {"marks_percent": 80}}
+        self.assertTrue(gate.passes(good))
+        self.assertFalse(gate.passes({**good, "validation_loss": 1.8}))
+        self.assertFalse(gate.passes({**good, "reasoning": {"marks_percent": 40}}))
+
     def test_build_makes_one_self_contained_script(self):
         build = load("build").build
         with tempfile.TemporaryDirectory() as folder:
@@ -48,5 +57,5 @@ class KaggleTrainingTests(unittest.TestCase):
         self.assertNotIn("from app.", script)
         self.assertIn("class SinhalaTokenizer", script)
         self.assertIn("EXPECT_CHECKPOINT = True", script)
-        self.assertEqual(["someone/sl-sinhala-ai-checkpoint"], metadata["dataset_sources"])
+        self.assertEqual(["someone/sl-sinhala-ai-checkpoint-v2"], metadata["dataset_sources"])
         self.assertTrue(metadata["is_private"])

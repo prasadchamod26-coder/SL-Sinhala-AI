@@ -1,6 +1,6 @@
 # Kaggle training
 
-A small Sinhala GPT (about 14 million parameters) is trained from scratch on a free Kaggle GPU.
+A small Sinhala GPT (about 29 million parameters) is trained from scratch on a free Kaggle GPU.
 GitHub Actions starts a run three times a week. Each run continues from the last checkpoint.
 
 ## One-time setup
@@ -44,5 +44,10 @@ Wikipedia ලිපිවල "X යනු ..." කියන පළමු වා�
 
 ## App එකේ model එක
 
-හැම run එකකම කලින් run එකේ checkpoint එක `tools/export_model.py` මගින් `sinhala-model.slm` (28 MB පමණ) බවට හැරිලා `model` කියන GitHub prerelease එකට යනවා.
+හැම run එකකම කලින් run එකේ checkpoint එක `tools/export_model.py` මගින් `sinhala-model.slm` (60 MB පමණ) බවට හැරිලා `model` කියන GitHub prerelease එකට යනවා.
 App එකේ **My Model** පිටුවෙන් download කරලා phone එකේම දුවවන්න පුළුවන් (`SinhalaModel.kt`). Weights public වෙනවා, CC BY-SA 4.0 යටතේ.
+
+## ලොකු model එක (v2)
+
+Layers 8, width 512. Notebook එකේ නම `sl-sinhala-ai-train-v2`. පළමු model එකේ notebook සහ checkpoint එක එහෙමම තියෙනවා.
+App එකට යන model එක මාරු වෙන්නේ `tools/release_gate.py` pass වුණොත් විතරයි (validation loss 1.69 හෝ අඩු, විභාගය 80%+, තර්කය 70%+).
